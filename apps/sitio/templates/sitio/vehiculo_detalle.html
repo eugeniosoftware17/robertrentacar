@@ -21,7 +21,10 @@
 {% block content %}
 <section class="sitio-section sitio-section--top sitio-section--detalle">
   <div class="sitio-container sitio-container--wide">
-    <a href="{% url 'sitio:flota' %}" class="sitio-volver">{% t 'veh_volver_flota' %}</a>
+    <div class="sitio-detalle-barra">
+      <a href="{% url 'sitio:flota' %}" class="sitio-volver">{% t 'veh_volver_flota' %}</a>
+      {% compartir_vehiculo vehiculo %}
+    </div>
 
     <div class="sitio-detalle">
       <div class="sitio-detalle-col-principal">

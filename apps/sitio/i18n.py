@@ -71,6 +71,15 @@ TEXTOS = {
     'flota_anterior': {'es': '← Anterior', 'en': '← Previous'},
     'flota_siguiente': {'es': 'Siguiente →', 'en': 'Next →'},
     'flota_pagina_de': {'es': 'Página {n} de {total}', 'en': 'Page {n} of {total}'},
+    'flota_vacio_recomendados': {
+        'es': 'Ahora mismo no tenemos vehículos con esos filtros, pero estos te pueden servir.',
+        'en': 'We have no vehicles matching those filters right now, but these may suit you.',
+    },
+    'flota_no_encontrado': {
+        'es': 'No encontramos lo que buscas, pero estos vehículos te pueden servir.',
+        'en': 'We could not find that, but these vehicles may suit you.',
+    },
+    'flota_recomendados': {'es': 'También te puede interesar', 'en': 'You may also like'},
     'flota_vacio': {'es': 'No hay vehículos con esos filtros. Prueba otras fechas o categorías.', 'en': 'No vehicles match those filters. Try different dates or categories.'},
 
     # Categorías / transmisión (por valor del modelo)
@@ -119,6 +128,17 @@ TEXTOS = {
     'veh_no_disponible': {'es': 'No disponible en línea', 'en': 'Not available online'},
     'veh_relacionados_ver': {'es': 'Ver todos', 'en': 'View all'},
     'veh_dia': {'es': '/ día', 'en': '/ day'},
+
+    # Compartir
+    'comp_boton': {'es': 'Compartir', 'en': 'Share'},
+    'comp_copiar': {'es': 'Copiar enlace', 'en': 'Copy link'},
+    'comp_copiado': {'es': '¡Enlace copiado!', 'en': 'Link copied!'},
+    'comp_correo': {'es': 'Correo', 'en': 'Email'},
+    'comp_mas': {'es': 'Más opciones', 'en': 'More options'},
+    'comp_texto': {
+        'es': 'Mira este {vehiculo} en {empresa}, desde USD$ {precio} por día',
+        'en': 'Check out this {vehiculo} at {empresa}, from USD$ {precio} per day',
+    },
 
     # Reserva
     'res_titulo': {'es': 'Reservar', 'en': 'Book'},
@@ -176,6 +196,15 @@ def texto_categoria(valor_categoria, idioma):
     if nombre and (idioma == IDIOMA_DEFECTO or clave not in TEXTOS):
         return nombre
     return texto(clave, idioma)
+
+
+# Palabras que usa la gente para cada tipo de vehículo (buscador de la flota).
+SINONIMOS_CATEGORIA = {
+    'sedan': 'carro',
+    'suv': 'jeep jeepeta yipeta',
+    'pickup': 'camioneta',
+    'van': 'guagua minibus autobus',
+}
 
 
 def texto_transmision(valor_transmision, idioma):

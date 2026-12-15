@@ -2108,3 +2108,80 @@
   height: 1px;
   overflow: hidden;
 }
+
+/* Compartir (ficha de vehículo) */
+.sitio-detalle-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.sitio-detalle-barra .sitio-volver { margin-bottom: 0; }
+
+.sitio-compartir { position: relative; }
+
+.sitio-compartir-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #dde5e3;
+  border-radius: 999px;
+  background: var(--sitio-surface);
+  color: var(--sitio-brand);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.sitio-compartir-boton::-webkit-details-marker { display: none; }
+.sitio-compartir-boton:hover,
+.sitio-compartir[open] .sitio-compartir-boton { border-color: var(--sitio-brand); }
+
+.sitio-compartir-boton:focus-visible,
+.sitio-compartir-opcion:focus-visible {
+  outline: 2px solid var(--sitio-brand);
+  outline-offset: 2px;
+}
+
+.sitio-compartir svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+.sitio-compartir-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 15;
+  width: 230px;
+  padding: 0.4rem;
+  border: 1px solid #dde5e3;
+  border-radius: var(--sitio-radius);
+  background: var(--sitio-surface);
+  box-shadow: 0 12px 32px rgba(11, 90, 96, 0.18);
+}
+
+.sitio-compartir-opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sitio-text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sitio-compartir-opcion[hidden] { display: none; }
+.sitio-compartir-opcion:hover { background: var(--sitio-bg); }

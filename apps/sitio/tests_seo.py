@@ -50,6 +50,16 @@ class MetadatosTests(TestCase):
         html = self.html('/flota/?categoria=sedan&transmision=manual')
         self.assertIn('<link rel="canonical" href="http://testserver/flota/" />', html)
 
+    def test_categoria_inexistente_lleva_a_toda_la_flota(self):
+        self.assertRedirects(self.client.get('/flota/?categoria=no-existe'), '/flota/')
+        self.assertRedirects(
+            self.client.get('/flota/?categoria=no-existe&transmision=manual'), '/flota/?transmision=manual',
+        )
+
+    def test_categoria_escrita_a_la_antigua_se_normaliza(self):
+        self.assertRedirects(self.client.get('/flota/', {'categoria': 'Sedán'}), '/flota/?categoria=sedan')
+        self.assertEqual(self.client.get('/flota/?categoria=sedan').status_code, 200)
+
     def test_ficha_con_precio_moneda_e_imagen_validos(self):
         html = self.html(self.vehiculo.get_absolute_url())
         datos = json.loads(re.search(r'(?s)<script type="application/ld\+json">(.*?)</script>', html)[1])
@@ -108,3 +118,49 @@ class DireccionAnteriorTests(TestCase):
 
     def test_direccion_desconocida_da_404(self):
         self.assertEqual(self.client.get('/flota/no-existe/').status_code, 404)
+
+
+class RecomendacionesTests(TestCase):
+    def setUp(self):
+        self.suv = CategoriaVehiculo.objects.get_or_create(slug='suv', defaults={'nombre': 'SUV'})[0]
+        self.van = CategoriaVehiculo.objects.get_or_create(slug='van', defaults={'nombre': 'Van'})[0]
+        self.rav4 = crear_vehiculo('A1', modelo='RAV4', categoria=self.suv)
+        self.yaris = crear_vehiculo('A2', modelo='Yaris', categoria=self.suv)
+
+    def test_filtro_sin_resultados_recomienda_los_demas(self):
+        r = self.client.get('/flota/?categoria=van')
+        self.assertEqual(list(r.context['vehiculos']), [])
+        self.assertCountEqual(r.context['recomendados'], [self.rav4, self.yaris])
+        self.assertContains(r, 'También te puede interesar')
+
+    def test_recomendados_no_repite_los_resultados(self):
+        hiace = crear_vehiculo('A3', modelo='Hiace', categoria=self.van)
+        r = self.client.get('/flota/?categoria=van')
+        self.assertEqual(list(r.context['vehiculos']), [hiace])
+        self.assertCountEqual(r.context['recomendados'], [self.rav4, self.yaris])
+
+    def test_sin_filtros_no_hay_recomendados(self):
+        self.assertNotContains(self.client.get('/flota/'), 'También te puede interesar')
+
+    def test_vehiculo_oculto_o_borrado_da_404_con_recomendaciones(self):
+        oculto = crear_vehiculo('A4', modelo='Hilux', categoria=self.van, visible_en_web=False)
+        hiace = crear_vehiculo('A5', modelo='Hiace', categoria=self.van)
+        r = self.client.get(oculto.get_absolute_url())
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(r.context['recomendados'][0], hiace)
+        self.assertContains(self.client.get('/flota/no-existe/'), 'RAV4', status_code=404)
+
+
+class CompartirTests(TestCase):
+    def test_enlaces_llevan_la_direccion_y_el_mensaje_codificados(self):
+        v = crear_vehiculo(marca='Kia & Co', modelo='Río', tarifa_diaria=Decimal('40.00'))
+        html = self.client.get(v.get_absolute_url()).content.decode()
+        url = f'http%3A%2F%2Ftestserver%2Fflota%2F{v.slug}%2F'
+        self.assertIn(f'https://www.facebook.com/sharer/sharer.php?u={url}"', html)
+        self.assertRegex(html, rf'https://wa\.me/\?text=Mira%20este%20Kia%20%26%20Co%20R%C3%ADo[^"]*40[^"]*{url}"')
+        self.assertIn(f'data-url="http://testserver{v.get_absolute_url()}"', html)
+
+    def test_en_ingles(self):
+        v = crear_vehiculo()
+        self.client.cookies['idioma'] = 'en'
+        self.assertContains(self.client.get(v.get_absolute_url()), 'Copy link')

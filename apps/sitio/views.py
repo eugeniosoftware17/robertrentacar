@@ -11,6 +11,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views.decorators.http import require_GET
 
 HOME_PREVIEW_SESSION_KEY = 'sitio_home_preview'
@@ -200,18 +201,23 @@ def home(request):
 
 @login_not_required
 def flota(request):
-    ctx = _contexto_publico(request)
-    qs = vehiculos_publicos()
-
     categoria = request.GET.get('categoria', '')
+    if categoria and not CategoriaVehiculo.activas().filter(slug=categoria).exists():
+        # Enlaces viejos que Google conserva: «Sedán» pasa a «sedan» y una categoría
+        # que no existe lleva a toda la flota, en vez de una página vacía.
+        params = request.GET.copy()
+        del params['categoria']
+        normalizada = slugify(categoria)
+        if CategoriaVehiculo.activas().filter(slug=normalizada).exists():
+            params['categoria'] = normalizada
+        consulta = params.urlencode()
+        # Temporal (302): la categoría podría crearse más adelante.
+        return redirect(reverse('sitio:flota') + (f'?{consulta}' if consulta else ''))
+
+    ctx = _contexto_publico(request)
     transmision = request.GET.get('transmision', '')
     fecha_inicio = request.GET.get('desde', '')
     fecha_fin = request.GET.get('hasta', '')
-
-    if categoria:
-        qs = qs.filter(categoria__slug=categoria)
-    if transmision:
-        qs = qs.filter(transmision=transmision)
 
     fi = ff = None
     try:
@@ -222,12 +228,25 @@ def flota(request):
     except ValueError:
         fi = ff = None
 
+    disponibles = vehiculos_publicos()
     if fi and ff:
-        qs = filtrar_por_disponibilidad(qs, fi, ff)
+        disponibles = filtrar_por_disponibilidad(disponibles, fi, ff)
+
+    qs = disponibles
+    if categoria:
+        qs = qs.filter(categoria__slug=categoria)
+    if transmision:
+        qs = qs.filter(transmision=transmision)
+
+    recomendados = []
+    if categoria or transmision:
+        # Los demás vehículos libres en esas fechas, para no dejar la búsqueda vacía.
+        recomendados = disponibles.exclude(pk__in=[v.pk for v in qs])
 
     ctx.update({
         'page_title': 'Flota',
         'vehiculos': qs,
+        'recomendados': recomendados,
         'categoria_filtro': categoria,
         'transmision_filtro': transmision,
         'fecha_inicio': fecha_inicio,
@@ -243,10 +262,16 @@ def flota(request):
 def vehiculo_detalle(request, slug):
     vehiculo = Vehiculo.objects.filter(slug=slug).first()
     if vehiculo is None:
-        anterior = get_object_or_404(DireccionAnterior.objects.select_related('vehiculo'), slug=slug)
-        return redirect(anterior.vehiculo, permanent=True)
+        anterior = DireccionAnterior.objects.select_related('vehiculo').filter(slug=slug).first()
+        if anterior:
+            return redirect(anterior.vehiculo, permanent=True)
     ctx = _contexto_publico(request)
-    if not vehiculo_reservable(vehiculo):
+    if vehiculo is None or not vehiculo_reservable(vehiculo):
+        publicos = list(vehiculos_publicos())
+        if vehiculo:
+            # Primero los de la misma categoría que el que buscaba.
+            publicos.sort(key=lambda v: v.categoria_id != vehiculo.categoria_id)
+        ctx['recomendados'] = publicos[:6]
         return render(request, 'sitio/no_disponible.html', ctx, status=404)
 
     hoy = timezone.localdate()

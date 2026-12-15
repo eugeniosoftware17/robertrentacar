@@ -33,48 +33,61 @@
       <a href="{% url 'sitio:flota' %}" class="sitio-btn sitio-btn-sec">{% t 'flota_limpiar' %}</a>
     </form>
 
+    <p class="sitio-empty" id="flota-sin-coincidencias" role="status" hidden>{% t 'flota_no_encontrado' %}</p>
+
     {% if vehiculos %}
     <div class="sitio-grid">
       {% for v in vehiculos %}
-      <article class="sitio-card" data-busqueda="{{ v.nombre_corto|lower }} {{ v.categoria }} {{ v.transmision }} {{ v.color|lower }} {{ v.anio }} veh-{{ v.pk|stringformat:'04d' }}">
-        <a href="{{ v.get_absolute_url }}">
-          {% with fotos=v.fotos_para_web %}
-          {% if fotos %}
-          <img src="{{ fotos.0|imagen:'mediana' }}" alt="Alquiler {{ v.nombre_corto }} — {{ empresa.nombre }}" class="sitio-card-img" loading="lazy" />
-          {% else %}
-          <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
-          {% endif %}
-          {% endwith %}
-          <div class="sitio-card-body">
-            <p class="sitio-card-ref">Ref. VEH-{{ v.pk|stringformat:"04d" }}</p>
-            <h3>{{ v.nombre_corto }}</h3>
-            <div class="sitio-card-tags">
-              <span>{% t_categoria v.categoria %}</span>
-              <span>{% t_transmision v.transmision %}</span>
-              <span>{{ v.anio }}</span>
-              {% if v.color %}<span>{{ v.color }}</span>{% endif %}
-            </div>
-            <p class="sitio-precio">USD$ {{ v.tarifa_diaria|floatformat:0 }} <span>{% t 'flota_dia' %}</span></p>
-          </div>
-        </a>
-      </article>
+      {% include "sitio/partials/vehiculo_card.html" %}
       {% endfor %}
     </div>
-
+    {% elif recomendados %}
+    <p class="sitio-empty">{% t 'flota_vacio_recomendados' %}</p>
     {% else %}
     <p class="sitio-empty">{% t 'flota_vacio' %}</p>
+    {% endif %}
+
+    {% if recomendados %}
+    <div id="flota-recomendados" style="margin-top:2.5rem;">
+      <h2>{% t 'flota_recomendados' %}</h2>
+      <div class="sitio-grid">
+        {% for v in recomendados %}
+        {% include "sitio/partials/vehiculo_card.html" %}
+        {% endfor %}
+      </div>
+    </div>
     {% endif %}
 
     <script>
     (function() {
       const input = document.getElementById('buscador-flota');
       if (!input) return;
+      const aviso = document.getElementById('flota-sin-coincidencias');
+      const recomendados = document.getElementById('flota-recomendados');
+      // Sin acentos ni signos: «crv», «CR-V» y «cr v» encuentran lo mismo.
+      const limpiar = function(t) {
+        return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      };
+      const compactar = function(t) { return limpiar(t).replace(/[^a-z0-9]/g, ''); };
+      const tarjetas = Array.from(document.querySelectorAll('.sitio-card')).map(function(card) {
+        return { card: card, texto: compactar(card.dataset.busqueda || '') };
+      });
       input.addEventListener('input', function() {
-        const q = this.value.toLowerCase().trim();
-        document.querySelectorAll('.sitio-card').forEach(function(card) {
-          const texto = card.dataset.busqueda || '';
-          card.style.display = (!q || texto.includes(q)) ? '' : 'none';
+        const palabras = limpiar(this.value).split(/\s+/).map(compactar).filter(Boolean);
+        const coincide = tarjetas.map(function(t) {
+          return palabras.every(function(p) { return t.texto.includes(p); });
         });
+        // Si nada coincide se avisa y se muestran todos, en vez de una página vacía.
+        const ninguna = !coincide.includes(true);
+        tarjetas.forEach(function(t, i) {
+          t.card.style.display = (ninguna || coincide[i]) ? '' : 'none';
+        });
+        aviso.hidden = !ninguna || !tarjetas.length;
+        if (recomendados) {
+          recomendados.hidden = !tarjetas.some(function(t) {
+            return recomendados.contains(t.card) && t.card.style.display !== 'none';
+          });
+        }
       });
     })();
     </script>

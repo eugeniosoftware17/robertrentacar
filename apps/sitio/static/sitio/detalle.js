@@ -230,3 +230,68 @@
     });
   });
 })();
+
+// Botón «Compartir» de la ficha.
+(function () {
+  var caja = document.querySelector('.sitio-compartir');
+  if (!caja) return;
+  var boton = caja.querySelector('summary');
+
+  document.addEventListener('click', function (e) {
+    if (!caja.contains(e.target)) caja.open = false;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && caja.open) {
+      caja.open = false;
+      boton.focus();
+    }
+  });
+  caja.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { caja.open = false; });
+  });
+
+  var copiar = caja.querySelector('[data-copiar]');
+  var etiqueta = copiar.querySelector('span');
+  var original = etiqueta.textContent;
+  var temporizador;
+
+  function copiarManual() {
+    // Navegadores sin navigator.clipboard (por ejemplo, dentro de algunas apps).
+    var campo = document.createElement('textarea');
+    campo.value = caja.dataset.url;
+    campo.style.position = 'fixed';
+    campo.style.opacity = '0';
+    caja.appendChild(campo);
+    campo.select();
+    var ok = document.execCommand('copy');
+    campo.remove();
+    if (!ok) throw new Error('No se pudo copiar');
+  }
+
+  copiar.addEventListener('click', function () {
+    var intento = navigator.clipboard
+      ? navigator.clipboard.writeText(caja.dataset.url).catch(copiarManual)
+      : new Promise(function (resolver) { copiarManual(); resolver(); });
+    intento.then(function () {
+      etiqueta.textContent = copiar.dataset.copiado;
+    }, function () {
+      etiqueta.textContent = caja.dataset.url;
+    }).then(function () {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(function () { etiqueta.textContent = original; }, 2500);
+    });
+  });
+
+  var nativo = caja.querySelector('[data-nativo]');
+  if (navigator.share) {
+    nativo.hidden = false;
+    nativo.addEventListener('click', function () {
+      caja.open = false;
+      navigator.share({
+        title: caja.dataset.titulo,
+        text: caja.dataset.texto,
+        url: caja.dataset.url,
+      }).catch(function () { /* la persona canceló */ });
+    });
+  }
+})();

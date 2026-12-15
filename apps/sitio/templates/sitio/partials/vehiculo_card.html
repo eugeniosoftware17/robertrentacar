@@ -1,0 +1,23 @@
+{% load sitio_extras imagenes %}
+<article class="sitio-card" data-busqueda="{{ v.nombre_corto|lower }} {{ v.categoria }} {{ v.transmision }} {{ v.color|lower }} {{ v.anio }} veh-{{ v.pk|stringformat:'04d' }} {{ v.categoria|sinonimos_categoria }}">
+  <a href="{{ v.get_absolute_url }}">
+    {% with fotos=v.fotos_para_web %}
+    {% if fotos %}
+    <img src="{{ fotos.0|imagen:'mediana' }}" alt="Alquiler {{ v.nombre_corto }} — {{ empresa.nombre }}" class="sitio-card-img" loading="lazy" />
+    {% else %}
+    <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
+    {% endif %}
+    {% endwith %}
+    <div class="sitio-card-body">
+      <p class="sitio-card-ref">Ref. VEH-{{ v.pk|stringformat:"04d" }}</p>
+      <h3>{{ v.nombre_corto }}</h3>
+      <div class="sitio-card-tags">
+        <span>{% t_categoria v.categoria %}</span>
+        <span>{% t_transmision v.transmision %}</span>
+        <span>{{ v.anio }}</span>
+        {% if v.color %}<span>{{ v.color }}</span>{% endif %}
+      </div>
+      <p class="sitio-precio">USD$ {{ v.tarifa_diaria|floatformat:0 }} <span>{% t 'flota_dia' %}</span></p>
+    </div>
+  </a>
+</article>
