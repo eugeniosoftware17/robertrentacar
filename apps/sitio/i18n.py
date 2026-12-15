@@ -16,6 +16,7 @@ from django.utils.translation import get_language
 
 from .rasgos import TEXTOS_RASGOS
 from .traducciones import PRINCIPALES, RESTO
+from .zonas import TEXTOS_ZONAS
 
 IDIOMAS = settings.LANGUAGES
 CODIGOS = [codigo for codigo, _ in IDIOMAS]
@@ -176,7 +177,7 @@ TEXTOS = {
 }
 
 
-for _clave, _valores in {**PRINCIPALES, **TEXTOS_RASGOS}.items():
+for _clave, _valores in {**PRINCIPALES, **TEXTOS_RASGOS, **TEXTOS_ZONAS}.items():
     TEXTOS[_clave] = dict(zip(CODIGOS, _valores, strict=True))
 for _clave, _valores in RESTO.items():
     TEXTOS[_clave].update(zip(CODIGOS[2:], _valores, strict=True))

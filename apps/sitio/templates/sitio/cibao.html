@@ -1,0 +1,47 @@
+{% extends "sitio/base_public.html" %}
+{% load sitio_extras %}
+
+{% block title %}{% t 'zon_titulo' %} | {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t 'zon_titulo' %}{% endblock %}
+{% block structured_data %}<script type="application/ld+json">{{ datos_estructurados|safe }}</script>{% endblock %}
+
+{% block content %}
+<section class="sitio-section sitio-section--top">
+  <div class="sitio-container">
+    <h1>{% t 'zon_titulo' %}</h1>
+    <p class="sitio-lead">{% t 'zon_lead' %}</p>
+    <p class="sitio-text">{% t 'cerca_aeropuerto' %}</p>
+    <p class="sitio-hero-precio">{% t_ciudad 'home_precios' %}</p>
+    <div class="sitio-hero-actions">
+      <a href="{% url 'sitio:flota' %}" class="sitio-btn sitio-btn-prim">{% t 'home_ver_disponibles' %}</a>
+      {% if sitio.whatsapp_activo %}<a href="{% whatsapp_url sitio %}" class="sitio-btn sitio-btn-sec sitio-btn--wa" target="_blank" rel="noopener">{% t 'home_reservar_whatsapp' %}</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container">
+    <h2>{% t 'zon_lista_titulo' %}</h2>
+    <div class="sitio-zonas">
+      {% for clave, nombre in zonas %}
+      <div class="sitio-zona">
+        <h3>{% if clave == 'puerto_plata' %}<a href="{% url 'sitio:puerto_plata' %}">{{ nombre }}</a>{% else %}{{ nombre }}{% endif %}</h3>
+        {% with 'zona_'|add:clave as clave_texto %}<p>{% t clave_texto %}</p>{% endwith %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="sitio-text">{% t 'zon_entrega' %}</p>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container">
+    <h2>{% t 'home_destacados_titulo' %}</h2>
+    <div class="sitio-grid">
+      {% for v in vehiculos %}
+      {% include "sitio/partials/vehiculo_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

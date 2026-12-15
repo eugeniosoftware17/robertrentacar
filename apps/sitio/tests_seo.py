@@ -215,7 +215,7 @@ class IdiomasTests(TestCase):
         self.categoria, _ = CategoriaVehiculo.objects.get_or_create(slug='suv', defaults={'nombre': 'SUV'})
         self.v = crear_vehiculo(categoria=self.categoria, color='BLANCA', descripcion_web='Texto en español')
         self.rutas = [
-            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/',
+            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/',
             f'/flota/{self.v.slug}/', f'/reservar/{self.v.slug}/',
         ]
 
@@ -268,7 +268,7 @@ class IdiomasTests(TestCase):
 
     def test_sitemap_incluye_las_traducciones(self):
         xml = self.client.get('/sitemap.xml').content.decode()
-        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', f'/flota/{self.v.slug}/'):
+        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', f'/flota/{self.v.slug}/'):
             for prefijo in ('', *(f'/{i}' for i in self.OTROS)):
                 self.assertIn(f'{prefijo}{ruta}</loc>', xml)
 

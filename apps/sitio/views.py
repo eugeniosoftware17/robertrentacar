@@ -47,6 +47,7 @@ from .services import (
     vehiculos_publicos,
     vehiculos_relacionados,
 )
+from .zonas import ZONAS
 
 
 def _contexto_publico(request):
@@ -238,16 +239,32 @@ def tipo(request, slug):
 
 @login_not_required
 def aeropuerto(request):
-    ctx = _contexto_publico(request)
+    return _pagina_destino(request, 'sitio/aeropuerto.html', 'aer_meta')
+
+
+@login_not_required
+def puerto_plata(request):
+    return _pagina_destino(request, 'sitio/puerto_plata.html', 'pop_meta')
+
+
+@login_not_required
+def cibao(request):
+    return _pagina_destino(request, 'sitio/cibao.html', 'zon_meta', zonas=ZONAS)
+
+
+def _pagina_destino(request, plantilla, clave_meta, **extra):
+    ctx = {**_contexto_publico(request), **extra}
     ctx['precio_desde'] = precio_desde()
     if ctx['precio_desde'] is None:
         return redirect('sitio:flota')
     ctx['vehiculos'] = vehiculos_portada(6)
-    ctx['meta_description'] = texto('aer_meta', ctx['idioma'], precio=f"{ctx['precio_desde']:,.0f}")
+    ctx['meta_description'] = cortar(
+        texto(clave_meta, ctx['idioma'], precio=f"{ctx['precio_desde']:,.0f}")
+    )
     ctx['datos_estructurados'] = datos_estructurados_empresa(
         ctx['empresa'], ctx['sitio'], request, ctx['meta_description'], ctx['precio_desde'],
     )
-    return render(request, 'sitio/aeropuerto.html', ctx)
+    return render(request, plantilla, ctx)
 
 
 def _pagina_flota(request, categoria, tipo_actual=None):

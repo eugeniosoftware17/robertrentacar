@@ -3,6 +3,7 @@ import textwrap
 
 from .i18n import IDIOMA_DEFECTO, IDIOMAS, idioma_actual, texto, texto_categoria, texto_transmision
 from .rasgos import uso_y_rasgos
+from .zonas import ZONAS
 
 
 def versiones_idioma(request):
@@ -84,6 +85,7 @@ def datos_estructurados_empresa(empresa, sitio, request, descripcion, precio=Non
         'areaServed': [
             {'@type': 'City', 'name': empresa.ciudad or 'Santiago de los Caballeros'},
             {'@type': 'Airport', 'name': 'Aeropuerto Internacional del Cibao', 'iataCode': 'STI'},
+            *({'@type': 'AdministrativeArea', 'name': f'Provincia {nombre}'} for _, nombre in ZONAS),
             {'@type': 'Country', 'name': 'República Dominicana'},
         ],
     }

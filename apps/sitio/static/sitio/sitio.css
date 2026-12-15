@@ -1714,6 +1714,25 @@
 
 .sitio-santiago > div { min-width: 0; }
 
+.sitio-santiago .sitio-btn--sm { margin: 0 0.4rem 0.5rem 0; }
+
+.sitio-zonas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.sitio-zona {
+  padding: 1rem 1.15rem;
+  background: #fff;
+  border: 1px solid #dde5e3;
+  border-radius: 12px;
+}
+
+.sitio-zona h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.sitio-zona p { margin: 0; line-height: 1.55; }
+
 .sitio-hero-precio {
   margin: 0.9rem 0;
   font-size: 1.08rem;

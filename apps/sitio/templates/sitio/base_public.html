@@ -86,6 +86,8 @@
         <a href="{% url 'sitio:tipo' c.slug %}">{% t_categoria c %}</a>
         {% endfor %}
         <a href="{% url 'sitio:aeropuerto' %}">{% t 'sec_enlace_aeropuerto' %}</a>
+        <a href="{% url 'sitio:puerto_plata' %}">{% t 'pop_enlace' %}</a>
+        <a href="{% url 'sitio:cibao' %}">{% t 'zon_enlace' %}</a>
       </div>
       {% if sitio.tiene_redes %}
       <div class="sitio-footer-redes">
