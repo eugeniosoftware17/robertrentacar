@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from decouple import Csv, config
@@ -111,7 +112,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # directamente, asi que Whitenoise lo hace desde la propia app Django.
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': 'apps.core.storage.AlojamientoStorage',
     },
     'staticfiles': {
         'BACKEND': (
@@ -126,6 +127,13 @@ WHITENOISE_AUTOREFRESH = True
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Alojamiento externo de las imágenes públicas (ver apps/core/storage.py).
+# Sin clave, todo se guarda en MEDIA_ROOT. Los tests nunca suben nada.
+ALOJAMIENTO_URL = config('ALOJAMIENTO_URL', default='https://catalogo.ee-sys.cloud/api/alojamiento/')
+ALOJAMIENTO_CLAVE = config('ALOJAMIENTO_CLAVE', default='')
+ALOJAMIENTO_PROYECTO = config('ALOJAMIENTO_PROYECTO', default='robert-rent-a-car')
+ALOJAMIENTO_ACTIVO = bool(ALOJAMIENTO_CLAVE) and 'test' not in sys.argv
 
 # Videos de entrega/devolución (hasta 100 MB por archivo)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600

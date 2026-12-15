@@ -33,3 +33,18 @@ class AccesoModulo(models.Model):
     def __str__(self):
         estado = 'Sí' if self.permitido else 'No'
         return f'{self.get_modulo_display()} — {estado}'
+
+
+class ArchivoAlojado(models.Model):
+    """Enlaces de una imagen en el alojamiento externo, uno por tamaño."""
+
+    nombre = models.CharField('Nombre interno', max_length=255, unique=True)
+    variantes = models.JSONField('Enlaces por tamaño')
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Archivo alojado'
+        verbose_name_plural = 'Archivos alojados'
+
+    def __str__(self):
+        return self.nombre

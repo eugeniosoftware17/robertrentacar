@@ -12,6 +12,8 @@ from apps.reservas.models import Reserva
 from apps.reservas.services import actualizar_estados_reservas, limpiar_videos_entrega_vencidos
 from apps.vehiculos.models import Vehiculo
 
+from .templatetags.imagenes import url_imagen
+
 
 def _neto_pagos(queryset):
     cobros = queryset.exclude(tipo=Pago.Tipo.REEMBOLSO).aggregate(t=Sum('monto'))['t'] or Decimal('0')
@@ -275,7 +277,7 @@ def buscar_global(request):
                 'titulo': vehiculo.nombre_corto,
                 'subtitulo': f'{vehiculo.placa} · {vehiculo.categoria.nombre}',
                 'url': reverse('vehiculos:editar', kwargs={'pk': vehiculo.pk}),
-                'foto': fotos[0].url if fotos else None,
+                'foto': url_imagen(fotos[0], 'chica') if fotos else None,
             })
 
     if puede_acceder(request.user, 'clientes'):

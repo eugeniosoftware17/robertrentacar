@@ -1,8 +1,8 @@
-{% load sitio_extras %}
+{% load sitio_extras imagenes %}
 <a href="{{ v.get_absolute_url }}" class="sitio-mini-card">
   {% with fotos=v.fotos_para_web %}
   {% if fotos %}
-  <img src="{{ fotos.0.url }}" alt="" class="sitio-mini-card-img" />
+  <img src="{{ fotos.0|imagen:'chica' }}" alt="" class="sitio-mini-card-img" />
   {% else %}
   <span class="sitio-mini-card-img sitio-mini-card-img--empty">—</span>
   {% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static imagenes %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -55,7 +55,7 @@
       <div class="mod-field veh-galeria-slot">
         <label>Foto {{ slot.orden }}</label>
         {% if slot.foto %}
-        <img src="{{ slot.foto.imagen.url }}" alt="" class="veh-galeria-preview" />
+        <img src="{{ slot.foto.imagen|imagen:'chica' }}" alt="" class="veh-galeria-preview" />
         <label class="mod-check-label"><input type="checkbox" name="eliminar_foto_galeria_{{ slot.orden }}" /> Eliminar</label>
         {% endif %}
         <input type="file" name="foto_galeria_{{ slot.orden }}" accept="image/*" class="mod-input" />

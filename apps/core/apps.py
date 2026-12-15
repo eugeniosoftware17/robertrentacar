@@ -6,4 +6,6 @@ class CoreConfig(AppConfig):
     name = 'apps.core'
 
     def ready(self):
-        from . import signals  # noqa: F401
+        from . import limpieza_imagenes, signals  # noqa: F401
+
+        limpieza_imagenes.conectar()

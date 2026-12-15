@@ -1,5 +1,5 @@
 {% extends "sitio/base_public.html" %}
-{% load static sitio_extras %}
+{% load static sitio_extras imagenes %}
 
 {% block title %}{% if idioma_actual == 'en' %}Car rental{% if empresa.ciudad %} in {{ empresa.ciudad }}{% endif %}{% else %}Alquiler de carros{% if empresa.ciudad %} en {{ empresa.ciudad }}{% endif %}{% endif %} — {% campo sitio 'home_titulo' %} | {{ empresa.nombre }}{% endblock %}
 {% block og_title %}{% campo sitio 'home_titulo' %} — {{ empresa.nombre }}{% endblock %}
@@ -69,7 +69,7 @@
         <a href="{{ v.get_absolute_url }}">
           {% with fotos=v.fotos_para_web %}
           {% if fotos %}
-          <img src="{{ fotos.0.url }}" alt="Alquiler {{ v.nombre_corto }} — {{ empresa.nombre }}" class="sitio-card-img" loading="lazy" />
+          <img src="{{ fotos.0|imagen:'mediana' }}" alt="Alquiler {{ v.nombre_corto }} — {{ empresa.nombre }}" class="sitio-card-img" loading="lazy" />
           {% else %}
           <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
           {% endif %}
