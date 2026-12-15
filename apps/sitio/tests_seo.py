@@ -2,8 +2,9 @@ import io
 import json
 import re
 from decimal import Decimal
+from unittest.mock import Mock, patch
 
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.utils.translation import activate
 
@@ -12,6 +13,7 @@ from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
 from .i18n import TEXTOS
 from .models import ConfiguracionSitio, PaginaInformativa
+from .seo import CLAVE_INDEXNOW
 from .tests import crear_vehiculo
 
 
@@ -34,6 +36,42 @@ class DominioCanonicoTests(TestCase):
 
     def test_no_interfiere_con_la_validacion_ssl(self):
         self.assertEqual(self.pedir('ejemplo.test', path='/.well-known/acme-challenge/x').status_code, 404)
+
+
+@override_settings(DOMINIO_CANONICO='ejemplo.test')
+class IndexNowTests(TestCase):
+    def avisar(self, clave=CLAVE_INDEXNOW, estado=202):
+        mapa = '<loc>https://ejemplo.test/</loc><loc>https://ejemplo.test/flota/</loc>'
+        with patch('apps.sitio.management.commands.avisar_buscadores.requests.get') as get, \
+                patch('apps.sitio.management.commands.avisar_buscadores.requests.post') as post:
+            get.side_effect = [Mock(status_code=200, text=clave), Mock(status_code=200, text=mapa)]
+            post.return_value = Mock(status_code=estado, text='')
+            try:
+                call_command('avisar_buscadores', stdout=io.StringIO())
+            finally:
+                self.post = post
+
+    def test_la_clave_es_publica(self):
+        r = self.client.get(f'/{CLAVE_INDEXNOW}.txt')
+        self.assertEqual((r.status_code, r.content.decode()), (200, CLAVE_INDEXNOW))
+
+    def test_verificacion_de_bing_en_el_inicio(self):
+        self.assertContains(self.client.get('/'), '<meta name="msvalidate.01" content="8E5E788417E32F1C581C628120EE0C27" />')
+
+    def test_envia_las_direcciones_del_sitemap(self):
+        self.avisar()
+        self.assertEqual(
+            self.post.call_args.kwargs['json']['urlList'], ['https://ejemplo.test/', 'https://ejemplo.test/flota/'],
+        )
+
+    def test_no_envia_si_la_clave_no_esta_publicada(self):
+        with self.assertRaises(CommandError):
+            self.avisar(clave='otra')
+        self.post.assert_not_called()
+
+    def test_informa_si_el_buscador_rechaza(self):
+        with self.assertRaises(CommandError):
+            self.avisar(estado=403)
 
 
 class MetadatosTests(TestCase):

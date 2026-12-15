@@ -7,6 +7,8 @@
   <title>{% block title %}{{ empresa.nombre }}{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{% firstof meta_description empresa.nombre %}{% endblock %}" />
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
+  {# Verificación de Bing Webmaster Tools: si se quita, Bing deja de reconocer el sitio. #}
+  <meta name="msvalidate.01" content="8E5E788417E32F1C581C628120EE0C27" />
   <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% firstof canonica request.path %}{% endblock %}" />
   {% block hreflang %}
   {% if not canonica and not sin_traduccion %}

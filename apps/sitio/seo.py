@@ -5,6 +5,9 @@ from .i18n import IDIOMA_DEFECTO, IDIOMAS, idioma_actual, texto, texto_categoria
 from .rasgos import uso_y_rasgos
 from .zonas import ZONAS
 
+# Clave pública de IndexNow (Bing, Yandex...): se publica en /<clave>.txt para probar que el sitio es nuestro.
+CLAVE_INDEXNOW = '6926917e03eb4fed54943025a30bd1c7'
+
 
 def versiones_idioma(request):
     """La misma página en cada idioma, para el selector y las etiquetas hreflang."""

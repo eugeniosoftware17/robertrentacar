@@ -27,6 +27,7 @@ from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
 from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, TEXTOS, idioma_actual, texto, texto_tipo
 from .models import ConfiguracionSitio, PaginaInformativa
 from .seo import (
+    CLAVE_INDEXNOW,
     cortar,
     datos_estructurados_empresa,
     datos_estructurados_vehiculo,
@@ -697,6 +698,11 @@ def robots_txt(request):
         'Sitemap: https://robertrentacarrd.com/sitemap.xml',
     ]
     return HttpResponse('\n'.join(lines), content_type='text/plain')
+
+
+@login_not_required
+def clave_indexnow(request):
+    return HttpResponse(CLAVE_INDEXNOW, content_type='text/plain')
 
 
 @login_not_required
