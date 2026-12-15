@@ -240,6 +240,8 @@ def tipo(request, slug):
     categoria = tipos_publicos().filter(slug=slug).first()
     if categoria is None:
         return redirect('sitio:flota')
+    if categoria.slug != slug:
+        return redirect('sitio:tipo', slug=categoria.slug, permanent=True)
     return _pagina_flota(request, slug, categoria)
 
 
@@ -342,9 +344,10 @@ def _pagina_flota(request, categoria, tipo_actual=None):
         ctx['meta_description'] = cortar(
             f"{ctx['tipo_titulo']}. {texto('tipo_lead', idioma, precio=format(ctx['precio_desde'], ',.0f'))}"
         )
-    elif categoria and tipos_publicos().filter(slug=categoria).exists():
-        # El filtro de una categoría muestra lo mismo que su página propia.
-        ctx['canonica'] = reverse('sitio:tipo', kwargs={'slug': categoria})
+    elif categoria and (propia := tipos_publicos().filter(slug=categoria).first()):
+        # El filtro de una categoría muestra lo mismo que su página propia. Se usa el slug guardado
+        # porque MySQL no distingue mayúsculas: «Lujo» también encuentra «lujo».
+        ctx['canonica'] = reverse('sitio:tipo', kwargs={'slug': propia.slug})
     return render(request, 'sitio/flota.html', ctx)
 
 
