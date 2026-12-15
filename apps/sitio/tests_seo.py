@@ -215,7 +215,7 @@ class IdiomasTests(TestCase):
         self.categoria, _ = CategoriaVehiculo.objects.get_or_create(slug='suv', defaults={'nombre': 'SUV'})
         self.v = crear_vehiculo(categoria=self.categoria, color='BLANCA', descripcion_web='Texto en español')
         self.rutas = [
-            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/',
+            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/',
             f'/flota/{self.v.slug}/', f'/reservar/{self.v.slug}/',
         ]
 
@@ -268,9 +268,31 @@ class IdiomasTests(TestCase):
 
     def test_sitemap_incluye_las_traducciones(self):
         xml = self.client.get('/sitemap.xml').content.decode()
-        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', f'/flota/{self.v.slug}/'):
+        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/', f'/flota/{self.v.slug}/'):
             for prefijo in ('', *(f'/{i}' for i in self.OTROS)):
                 self.assertIn(f'{prefijo}{ruta}</loc>', xml)
+
+    def test_precios_salen_de_las_tarifas(self):
+        Vehiculo.objects.filter(pk=self.v.pk).update(tarifa_diaria=Decimal('40'))
+        crear_vehiculo('CARO1', categoria=self.categoria, modelo='Caro', tarifa_diaria=Decimal('90'))
+        crear_vehiculo('OCULTO1', categoria=self.categoria, modelo='Oculto', tarifa_diaria=Decimal('10'), visible_en_web=False)
+        r = self.client.get('/precios-rent-car-santiago/')
+        self.assertContains(r, 'Desde USD$ 40</td><td>USD$ 280</td><td>USD$ 1200</td>')
+        self.assertContains(r, 'USD$ 90</td><td>USD$ 630</td><td>USD$ 2700</td>')
+        self.assertNotContains(r, 'Oculto')
+        self.assertEqual(r.context['mas_barato'], self.v)
+
+    def test_formas_de_buscar_estan_en_las_paginas(self):
+        for ruta, frases in {
+            '/': ('rent a car en', 'rent car en santiago', 'renta car', 'alquiler de coches', 'renta de vehículos'),
+            '/flota/': ('renta de autos', 'renta de carros', 'alquiler de vehículos'),
+            '/rent-a-car-aeropuerto-cibao-santiago/': ('rent car en el aeropuerto de santiago',),
+            '/renta/suv/': ('alquiler de jeepeta en santiago',),
+            '/en/': ('car rental', 'rent a car', 'car hire'),
+        }.items():
+            html = self.client.get(ruta).content.decode().lower()
+            for frase in frases:
+                self.assertIn(frase, html, ruta)
 
     def test_errores_de_reserva_traducidos(self):
         r = self.client.post(f'/de/reservar/{self.v.slug}/', {
@@ -282,7 +304,7 @@ class IdiomasTests(TestCase):
         ConfiguracionEmpresa.objects.update_or_create(pk=ConfiguracionEmpresa.obtener().pk, defaults={'ciudad': 'Santiago'})
         html = self.client.get('/').content.decode()
         datos = json.loads(re.search(r'ld\+json">(.*?)</script>', html)[1])
-        self.assertEqual(datos['@type'], 'AutoRental')
+        self.assertEqual(datos['@type'], ['AutoRental', 'LocalBusiness'])
         self.assertIn('STI', [a.get('iataCode') for a in datos['areaServed']])
 
     def test_contacto_traducido(self):

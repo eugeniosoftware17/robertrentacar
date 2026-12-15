@@ -9,6 +9,7 @@ urlpatterns = [
     path('flota/', views.flota, name='flota'),
     path('renta/<slug:slug>/', views.tipo, name='tipo'),
     path('rent-a-car-aeropuerto-cibao-santiago/', views.aeropuerto, name='aeropuerto'),
+    path('precios-rent-car-santiago/', views.precios, name='precios'),
     path('rent-a-car-cibao/', views.cibao, name='cibao'),
     path('rent-a-car-puerto-plata/', views.puerto_plata, name='puerto_plata'),
     path('flota/<slug:slug>/', views.vehiculo_detalle, name='vehiculo'),

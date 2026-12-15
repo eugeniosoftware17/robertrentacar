@@ -1716,6 +1716,27 @@
 
 .sitio-santiago .sitio-btn--sm { margin: 0 0.4rem 0.5rem 0; }
 
+.sitio-tabla-caja { overflow-x: auto; margin: 1rem 0; }
+
+.sitio-tabla-precios {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #dde5e3;
+}
+
+.sitio-tabla-precios th,
+.sitio-tabla-precios td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid #e8efed;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sitio-tabla-precios th:first-child { text-align: left; white-space: normal; }
+.sitio-tabla-precios a { color: var(--sitio-brand-dark); }
+.sitio-tabla-precios th span { font-weight: 400; color: var(--sitio-muted); }
+
 .sitio-zonas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));

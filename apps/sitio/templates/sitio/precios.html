@@ -1,0 +1,72 @@
+{% extends "sitio/base_public.html" %}
+{% load sitio_extras %}
+
+{% block title %}{% t 'pre_titulo' %} | {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t 'pre_titulo' %}{% endblock %}
+{% block structured_data %}<script type="application/ld+json">{{ datos_estructurados|safe }}</script>{% endblock %}
+
+{% block content %}
+<section class="sitio-section sitio-section--top">
+  <div class="sitio-container">
+    <h1>{% t 'pre_titulo' %}</h1>
+    <p class="sitio-lead">{% t 'pre_lead' %}</p>
+
+    <h2>{% t 'pre_tipos' %}</h2>
+    <div class="sitio-tabla-caja">
+      <table class="sitio-tabla-precios">
+        <thead><tr><th scope="col">{% t 'veh_categoria' %}</th><th scope="col">{% t 'pre_por_dia' %}</th><th scope="col">{% t 'pre_7' %}</th><th scope="col">{% t 'pre_30' %}</th></tr></thead>
+        <tbody>
+          {% for f in tipos_precio %}
+          <tr>
+            <th scope="row">{% if f.vehiculo.categoria.activa %}<a href="{% url 'sitio:tipo' f.vehiculo.categoria.slug %}">{% t_categoria f.vehiculo.categoria %}</a>{% else %}{% t_categoria f.vehiculo.categoria %}{% endif %}</th>
+            <td>{% t 'pre_desde' %} USD$ {{ f.dia|floatformat:0 }}</td><td>USD$ {{ f.semana|floatformat:0 }}</td><td>USD$ {{ f.mes|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="sitio-text">{% t 'pre_nota' %}</p>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container sitio-santiago">
+    <div>
+      <h2>{% t 'pre_barato_titulo' %}</h2>
+      <p class="sitio-text">{% t_ciudad 'pre_barato' vehiculo=mas_barato.nombre_corto %}</p>
+      <div class="sitio-hero-actions">
+        <a href="{{ mas_barato.get_absolute_url }}" class="sitio-btn sitio-btn-prim">{{ mas_barato.nombre_corto }}</a>
+        {% if sitio.whatsapp_activo %}<a href="{% whatsapp_url sitio %}" class="sitio-btn sitio-btn-sec sitio-btn--wa" target="_blank" rel="noopener">{% t 'home_reservar_whatsapp' %}</a>{% endif %}
+      </div>
+    </div>
+    <div>
+      <h2>{% t 'pre_requisitos' %}</h2>
+      <ul class="sitio-lista-info">
+        <li>{% t 'faq_documentos_r' %}</li>
+        <li>{% t 'faq_tarjeta_r' %}</li>
+        <li>{% t 'faq_deposito_r' %}</li>
+        <li>{% t_ciudad 'veh_condicion_anticipacion' %}</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container">
+    <h2>{% t 'pre_todos' %}</h2>
+    <div class="sitio-tabla-caja">
+      <table class="sitio-tabla-precios">
+        <thead><tr><th scope="col">{% t 'res_campo_vehiculo' %}</th><th scope="col">{% t 'pre_por_dia' %}</th><th scope="col">{% t 'pre_7' %}</th><th scope="col">{% t 'pre_30' %}</th></tr></thead>
+        <tbody>
+          {% for f in filas %}
+          <tr>
+            <th scope="row"><a href="{{ f.vehiculo.get_absolute_url }}">{{ f.vehiculo.nombre_corto }}</a>{% if f.vehiculo.color %} <span>{% t_color f.vehiculo.color %}</span>{% endif %}</th>
+            <td>USD$ {{ f.dia|floatformat:0 }}</td><td>USD$ {{ f.semana|floatformat:0 }}</td><td>USD$ {{ f.mes|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

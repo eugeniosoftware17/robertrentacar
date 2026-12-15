@@ -24,3 +24,6 @@ public/
 # OS
 Thumbs.db
 .DS_Store
+
+# Documentos de trabajo en la raíz
+/*.pdf

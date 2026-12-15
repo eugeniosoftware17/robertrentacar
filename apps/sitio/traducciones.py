@@ -76,12 +76,6 @@ PRINCIPALES = {
         'Qui trovi i migliori prezzi di noleggio auto: da {precio} USD al giorno',
         'Лучшие цены на аренду авто — здесь: от {precio} USD в день',
     ),
-    'sec_titulo': (
-        'Rent a car en Santiago, República Dominicana', 'Car rental in Santiago, Dominican Republic',
-        'Location de voiture à Santiago, République dominicaine', 'Aluguel de carros em Santiago, República Dominicana',
-        'Mietwagen in Santiago, Dominikanische Republik', 'Noleggio auto a Santiago, Repubblica Dominicana',
-        'Аренда авто в Сантьяго, Доминикана',
-    ),
     'sec_p1': (
         'Santiago es el centro del Cibao y un buen punto de partida para recorrer el norte del país. Con un carro rentado te mueves a tu ritmo entre la ciudad, Puerto Plata, Sosúa y Cabarete en la costa, o Jarabacoa y Constanza en la montaña.',
         'Santiago is the heart of the Cibao region and a great base for exploring the north of the country. With a rental car you move at your own pace between the city, Puerto Plata, Sosúa and Cabarete on the coast, or Jarabacoa and Constanza in the mountains.',

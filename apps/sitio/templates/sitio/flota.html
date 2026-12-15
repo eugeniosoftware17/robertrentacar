@@ -11,7 +11,7 @@
   <div class="sitio-container">
     <h1>{% if tipo_actual %}{{ tipo_titulo }}{% else %}{% t 'flota_titulo' %}{% endif %}</h1>
     <p class="sitio-lead">{% if tipo_actual %}{% t_ciudad 'tipo_lead' %}{% else %}{% t 'flota_lead' %}{% endif %}</p>
-    {% if tipo_actual %}<p class="sitio-text">{% t 'cerca_aeropuerto' %}</p>{% endif %}
+    <p class="sitio-text">{% if tipo_actual %}{% t 'cerca_aeropuerto' %}{% else %}{% t 'flota_texto' %}{% endif %}</p>
 
     <input type="text" id="buscador-flota" class="sitio-input" placeholder="{% t 'flota_buscar' %}" aria-label="{% t 'flota_buscar' %}" autocomplete="off" style="width:100%; margin-bottom: 1rem;" />
 
@@ -36,6 +36,7 @@
 
     <p class="sitio-empty" id="flota-sin-coincidencias" role="status" hidden>{% t 'flota_no_encontrado' %}</p>
 
+    {% if tipo_subtitulo %}<h2>{{ tipo_subtitulo }}</h2>{% endif %}
     {% if vehiculos %}
     <div class="sitio-grid">
       {% for v in vehiculos %}

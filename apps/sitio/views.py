@@ -24,7 +24,7 @@ from apps.core.permisos import es_admin_sistema
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
 from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
-from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, idioma_actual, texto, texto_tipo
+from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, TEXTOS, idioma_actual, texto, texto_tipo
 from .models import ConfiguracionSitio, PaginaInformativa
 from .seo import (
     cortar,
@@ -252,6 +252,23 @@ def cibao(request):
     return _pagina_destino(request, 'sitio/cibao.html', 'zon_meta', zonas=ZONAS)
 
 
+@login_not_required
+def precios(request):
+    """Tarifas tomadas del sistema: al cambiar un precio en el panel, cambia aquí."""
+    vehiculos = sorted(
+        vehiculos_publicos().select_related('categoria'), key=lambda v: (v.tarifa_diaria, v.nombre_corto),
+    )
+    if not vehiculos:
+        return redirect('sitio:flota')
+    filas = [{'vehiculo': v, 'dia': v.tarifa_diaria, 'semana': v.tarifa_diaria * 7, 'mes': v.tarifa_diaria * 30} for v in vehiculos]
+    tipos = {}
+    for fila in filas:  # van de menor a mayor precio: la primera de cada tipo es la más baja
+        tipos.setdefault(fila['vehiculo'].categoria_id, fila)
+    return _pagina_destino(
+        request, 'sitio/precios.html', 'pre_meta', filas=filas, tipos_precio=tipos.values(), mas_barato=vehiculos[0],
+    )
+
+
 def _pagina_destino(request, plantilla, clave_meta, **extra):
     ctx = {**_contexto_publico(request), **extra}
     ctx['precio_desde'] = precio_desde()
@@ -318,6 +335,8 @@ def _pagina_flota(request, categoria, tipo_actual=None):
             ciudad=ctx['empresa'].ciudad or texto('seo_ciudad_defecto', idioma),
         )
         ctx['tipo_titulo'] = titulo[:1].upper() + titulo[1:]
+        if f'sub_{tipo_actual.slug}' in TEXTOS:
+            ctx['tipo_subtitulo'] = texto(f'sub_{tipo_actual.slug}', idioma)
         ctx['meta_description'] = cortar(
             f"{ctx['tipo_titulo']}. {texto('tipo_lead', idioma, precio=format(ctx['precio_desde'], ',.0f'))}"
         )

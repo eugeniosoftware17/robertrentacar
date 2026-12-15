@@ -71,7 +71,8 @@ def datos_estructurados_empresa(empresa, sitio, request, descripcion, precio=Non
     raiz = f'{request.scheme}://{request.get_host()}/'
     datos = {
         '@context': 'https://schema.org',
-        '@type': 'AutoRental',
+        # AutoRental ya es un LocalBusiness; se declaran ambos porque algunas herramientas solo buscan el general.
+        '@type': ['AutoRental', 'LocalBusiness'],
         '@id': f'{raiz}#empresa',
         'name': empresa.nombre,
         'description': descripcion,
