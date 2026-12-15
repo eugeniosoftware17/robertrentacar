@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 TAMANOS = {'chica': 400, 'mediana': 800, 'grande': 1600}
 PRINCIPAL = 'grande'
 CALIDAD_WEBP = 82
+# Lado mayor en px, para que las fotos verticales no queden enormes.
+LADO_MAXIMO = 1600
+LADOS_POR_CARPETA = {'sitio/logo/': 460, 'sitio/favicon/': 256}
+# Cuánto recuerda cada proceso los enlaces de una imagen.
+SEGUNDOS_CACHE = 3600
 
 # Los enlaces del alojamiento son públicos: lo de reservas/ (videos y fotos de
 # entrega y devolución) exige login y NO debe salir de media/.
@@ -38,13 +43,19 @@ def va_al_alojamiento(nombre):
     return nombre.startswith(CARPETAS_ALOJADAS) and not nombre.startswith(CARPETAS_LOCALES)
 
 
-def generar_tamanos(archivo):
+def lado_maximo(nombre):
+    return next((lado for carpeta, lado in LADOS_POR_CARPETA.items() if nombre.startswith(carpeta)), LADO_MAXIMO)
+
+
+def generar_tamanos(archivo, nombre=''):
     """Devuelve {tamaño: bytes WebP}. No agranda imágenes: omite los tamaños que sobran."""
     archivo.seek(0)
     with Image.open(archivo) as original:
         imagen = ImageOps.exif_transpose(original)
         transparente = imagen.has_transparency_data
         imagen = imagen.convert('RGBA' if transparente else 'RGB')
+    lado = lado_maximo(nombre)
+    imagen.thumbnail((lado, lado), Image.Resampling.LANCZOS)
     salida = {}
     for tamano, ancho in TAMANOS.items():
         if tamano != PRINCIPAL and imagen.width <= ancho:
@@ -63,6 +74,17 @@ def _clave_cache(nombre):
     return 'alojado:' + hashlib.md5(nombre.encode()).hexdigest()
 
 
+def olvidar_enlaces(nombre):
+    cache.delete(_clave_cache(nombre))
+
+
+def nombre_remoto(nombre, tamano):
+    """(carpeta, archivo) de un tamaño en el alojamiento."""
+    carpeta, base = posixpath.split(nombre)
+    # El hash evita que foto.png y foto.jpg se reemplacen entre sí.
+    return carpeta, f'{os.path.splitext(base)[0]}-{hashlib.md5(nombre.encode()).hexdigest()[:6]}-{tamano}.webp'
+
+
 def _borrar_remotos(variantes):
     """Devuelve True si se borraron todos los tamaños."""
     completo = True
@@ -79,21 +101,19 @@ def alojar(nombre, archivo):
     """Sube todos los tamaños de una imagen y registra sus enlaces. Todo o nada."""
     from .models import ArchivoAlojado
 
-    tamanos = generar_tamanos(archivo)
-    carpeta, base = posixpath.split(nombre)
-    # El hash evita que foto.png y foto.jpg se reemplacen entre sí.
-    raiz = f'{os.path.splitext(base)[0]}-{hashlib.md5(nombre.encode()).hexdigest()[:6]}'
+    tamanos = generar_tamanos(archivo, nombre)
     variantes = {}
     try:
         for tamano, contenido in tamanos.items():
-            datos = alojamiento.subir(contenido, f'{raiz}-{tamano}.webp', carpeta)
+            carpeta, remoto = nombre_remoto(nombre, tamano)
+            datos = alojamiento.subir(contenido, remoto, carpeta)
             variantes[tamano] = {'id': datos['id'], 'url': datos['url']}
         with transaction.atomic():
             ArchivoAlojado.objects.update_or_create(nombre=nombre, defaults={'variantes': variantes})
     except Exception:
         _borrar_remotos(variantes)
         raise
-    cache.delete(_clave_cache(nombre))
+    olvidar_enlaces(nombre)
     return variantes
 
 
@@ -115,7 +135,7 @@ class AlojamientoStorage(FileSystemStorage):
             except DatabaseError:
                 logger.exception('No se pudo leer ArchivoAlojado (¿falta correr migrate?)')
                 return {}
-            cache.set(clave, guardado, 3600 if guardado else 60)
+            cache.set(clave, guardado, SEGUNDOS_CACHE if guardado else 60)
         return guardado
 
     def url(self, name, tamano=PRINCIPAL):
@@ -174,5 +194,5 @@ class AlojamientoStorage(FileSystemStorage):
             # Si falla se conserva el registro para que «limpiar_imagenes» reintente.
             if alojado and _borrar_remotos(alojado.variantes):
                 alojado.delete()
-            cache.delete(_clave_cache(nombre))
+            olvidar_enlaces(nombre)
         super().delete(name)

@@ -105,8 +105,64 @@ class AlojamientoStorageTests(TestCase):
         self.assertEqual(self.subidos, [])
         for _ in range(2):
             call_command('migrar_imagenes', stdout=io.StringIO())
-        self.assertEqual(len(self.subidos), 3)
+        self.assertEqual(len(self.subidos), 2)  # un logo no necesita el tamaño mediano
         self.assertIn('cdn.test', default_storage.url(nombre))
+
+    def test_limita_el_lado_mayor_segun_la_carpeta(self):
+        def medida(nombre):
+            return Image.open(io.BytesIO(generar_tamanos(imagen(3000, 4000), nombre)['grande'])).size
+
+        self.assertEqual(medida('vehiculos/galeria/a.jpg'), (1200, 1600))
+        self.assertEqual(max(medida('sitio/logo/a.png')), 460)
+        self.assertEqual(max(medida('sitio/favicon/a.png')), 256)
+
+    def _optimizar(self, medida=(1600, 2133), **opciones):
+        salida = io.StringIO()
+        ruido = io.BytesIO()
+        Image.effect_noise(medida, 60).convert('RGB').save(ruido, 'WEBP')
+        respuesta = SimpleNamespace(content=ruido.getvalue(), raise_for_status=lambda: None)
+        with patch('apps.core.management.commands.optimizar_imagenes.requests.get', return_value=respuesta):
+            call_command('optimizar_imagenes', stdout=salida, **opciones)
+        return salida.getvalue()
+
+    def test_optimizar_cambia_la_grande_y_conserva_la_original(self):
+        nombre = default_storage.save('vehiculos/galeria/kia.jpg', imagen())
+        self._optimizar(simular=True)
+        self.assertEqual(len(self.subidos), 3)
+
+        self._optimizar()
+        self.assertEqual(len(self.subidos), 4)
+        self.assertIn('-grande-1200x1600.webp', default_storage.url(nombre))
+        self.assertIn('-chica.webp', default_storage.url(nombre, 'chica'))
+        self.eliminar.assert_not_called()
+
+        self.assertIn('ya estaban bien: 1', self._optimizar(medida=(1200, 1600)))
+        self.assertEqual(len(self.subidos), 4)
+
+    def test_originales_se_borran_solo_despues_de_una_hora(self):
+        nombre = default_storage.save('vehiculos/galeria/kia.jpg', imagen())
+        self._optimizar()
+        self._optimizar(borrar_originales=True)
+        self.eliminar.assert_not_called()
+
+        despues = timezone.now() + timedelta(hours=2)
+        with patch('apps.core.management.commands.optimizar_imagenes.timezone.now', return_value=despues):
+            self._optimizar(borrar_originales=True)
+        self.eliminar.assert_called_once_with(3)
+        self.assertEqual(set(ArchivoAlojado.objects.get(nombre=nombre).variantes), {'chica', 'mediana', 'grande'})
+
+    def test_borrar_una_foto_optimizada_borra_tambien_su_original(self):
+        nombre = default_storage.save('vehiculos/galeria/kia.jpg', imagen())
+        self._optimizar()
+        default_storage.delete(nombre)
+        self.assertEqual(sorted(c.args[0] for c in self.eliminar.call_args_list), [1, 2, 3, 4])
+
+    def test_optimizar_no_toca_el_registro_si_falla_la_subida(self):
+        nombre = default_storage.save('vehiculos/galeria/kia.jpg', imagen())
+        antes = ArchivoAlojado.objects.get(nombre=nombre).variantes
+        self.subir.side_effect = alojamiento.AlojamientoError('caído')
+        self.assertIn('errores: 1', self._optimizar())
+        self.assertEqual(ArchivoAlojado.objects.get(nombre=nombre).variantes, antes)
 
     def _foto(self):
         vehiculo = Vehiculo.objects.create(
