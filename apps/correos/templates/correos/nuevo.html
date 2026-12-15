@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nuevo correo{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/modulo.css' %}" />
+<link rel="stylesheet" href="{% static 'correos/correos.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="mod-card mod-form-card">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">Nuevo correo</div>
+      <div class="mod-card-hint">Cada persona recibe su propio correo · hoy {{ hoy }} de {{ maximo }}</div>
+    </div>
+  </div>
+  <form method="post" class="mod-form" id="correo-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="mod-errores">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="correos-grid">
+      <div class="mod-field">{{ form.plantilla.label_tag }}{{ form.plantilla }}</div>
+      <div class="mod-field">{{ form.idioma.label_tag }}{{ form.idioma }}</div>
+    </div>
+    <p class="correos-ayuda" id="correo-ayuda"></p>
+
+    <fieldset class="correos-personas">
+      <legend>Clientes con correo</legend>
+      {% for c in clientes %}
+      <label class="correos-persona" data-rentas="{{ c.rentas }}">
+        <input type="checkbox" name="clientes" value="{{ c.pk }}" {% if c.pk|stringformat:"d" in elegidos %}checked{% endif %} />
+        <span><strong>{{ c.nombre_completo }}</strong><small>{{ c.email }}</small></span>
+        {% if c.rentas %}<span class="mod-badge verde">Ya rentó</span>{% endif %}
+        {% if c.sin_atender %}<span class="mod-badge amarillo">Solicitud pendiente</span>{% endif %}
+      </label>
+      {% empty %}
+      <p class="correos-ayuda">Ningún cliente tiene correo guardado. Agrega los correos abajo.</p>
+      {% endfor %}
+    </fieldset>
+
+    <div class="mod-field">
+      {{ form.otros.label_tag }}{{ form.otros }}
+      <div class="mod-error">{{ form.otros.errors }}</div>
+      <p class="correos-ayuda">Uno por línea. Puedes poner el nombre: Luis Pérez &lt;luis@correo.com&gt;</p>
+    </div>
+    <div id="correo-confirma">
+      <label class="mod-check-label">{{ form.ya_rentaron }} {{ form.ya_rentaron.label }}</label>
+      <div class="mod-error">{{ form.ya_rentaron.errors }}</div>
+    </div>
+
+    <div class="mod-field">
+      {{ form.asunto.label_tag }}{{ form.asunto }}
+      <div class="mod-error">{{ form.asunto.errors }}</div>
+    </div>
+    <div class="mod-field">
+      {{ form.mensaje.label_tag }}{{ form.mensaje }}
+      <div class="mod-error">{{ form.mensaje.errors }}</div>
+      <p class="correos-ayuda">{nombre} se cambia por el nombre de cada persona. El botón y los datos del negocio se agregan solos.</p>
+    </div>
+    <label class="mod-check-label" id="correo-repetir">{{ form.repetir }} {{ form.repetir.label }}</label>
+
+    <div class="mod-form-actions">
+      <a href="{% url 'correos:lista' %}" class="mod-btn mod-btn-sec">Volver</a>
+      <button type="submit" class="mod-btn mod-btn-sec" formaction="{% url 'correos:vista_previa' %}" formtarget="_blank" formnovalidate data-previa>Vista previa</button>
+      <button type="submit" class="mod-btn mod-btn-prim" id="correo-enviar">Enviar</button>
+    </div>
+  </form>
+</div>
+{{ plantillas|json_script:"correo-plantillas" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'correos/correos.js' %}"></script>
+{% endblock %}

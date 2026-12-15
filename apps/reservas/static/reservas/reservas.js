@@ -5,6 +5,13 @@ document.addEventListener('DOMContentLoaded', function () {
     buscar.focus();
   }
 
+  // WhatsApp se abre en otra pestaña: se marca aquí sin recargar el listado.
+  document.querySelectorAll('.resena-form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      form.querySelector('.resena-btn').textContent = 'Reseña pedida ✓';
+    });
+  });
+
   var tarifasNode = document.getElementById('reservas-tarifas-data');
   var panel = document.getElementById('reserva-precio-panel');
   if (!tarifasNode || !panel) return;

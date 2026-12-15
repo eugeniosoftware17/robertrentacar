@@ -1,0 +1,13 @@
+{% autoescape off %}{{ mensaje }}
+{% if enlace %}
+{{ boton }}: {{ enlace }}
+{% endif %}
+--
+{{ empresa.nombre }}{% if empresa.direccion %}
+{{ empresa.direccion }}{% endif %}{% if empresa.telefono %}
+{{ empresa.telefono }}{% endif %}
+{{ web }}
+
+{{ pie.motivo }}
+{{ pie.baja }}: {{ baja }}
+{% endautoescape %}

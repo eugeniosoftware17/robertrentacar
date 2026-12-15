@@ -24,6 +24,7 @@ class AccesoModulo(models.Model):
             ('modulo_reservas', 'Acceder a Reservas'),
             ('modulo_clientes', 'Acceder a Clientes'),
             ('modulo_pagos', 'Acceder a Pagos'),
+            ('modulo_correos', 'Acceder a Correos'),
             ('modulo_reportes', 'Acceder a Reportes'),
             ('modulo_configuracion', 'Acceder a Configuración'),
             ('modulo_sitio_web', 'Acceder al Sitio web'),

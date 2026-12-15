@@ -41,6 +41,7 @@ from .services import (
     demasiados_intentos_reserva,
     fechas_ocupadas,
     filtrar_por_disponibilidad,
+    nombre_para_titulo,
     precio_desde,
     rotar_vehiculos,
     vehiculos_portada,
@@ -55,13 +56,21 @@ def _contexto_publico(request):
     empresa = ConfiguracionEmpresa.obtener()
     sitio = ConfiguracionSitio.obtener()
     paginas = PaginaInformativa.objects.filter(publicada=True, en_menu=True)
+    idioma = idioma_actual(request)
+    precio = precio_desde()
     return {
         'empresa': empresa,
         'sitio': sitio,
         'favicon_url': sitio.url_favicon(),
         'menu_paginas': paginas,
         'menu_tipos': tipos_publicos(),
-        'idioma': idioma_actual(request),
+        'idioma': idioma,
+        'precio_desde': precio,
+        # Para títulos cortos: «Santiago de los Caballeros» no cabe junto al nombre de un vehículo.
+        'ciudad_corta': empresa.ciudad.split(' de los ')[0] or texto('seo_ciudad_defecto', idioma),
+        'datos_negocio': datos_estructurados_empresa(
+            empresa, sitio, request, meta_descripcion_home(empresa, sitio, idioma, precio), precio,
+        ),
     }
 
 
@@ -81,12 +90,8 @@ def _contexto_home(request, sitio=None):
     limite = _limite_destacados_home(ctx['sitio'])
     ctx['destacados'] = vehiculos_portada(limite)
     ctx['total_vehiculos'] = publicos.count()
-    ctx['precio_desde'] = precio_desde()
     ctx['meta_description'] = meta_descripcion_home(
         ctx['empresa'], ctx['sitio'], ctx['idioma'], ctx['precio_desde'],
-    )
-    ctx['datos_estructurados'] = datos_estructurados_empresa(
-        ctx['empresa'], ctx['sitio'], request, ctx['meta_description'], ctx['precio_desde'],
     )
     return ctx
 
@@ -272,15 +277,11 @@ def precios(request):
 
 def _pagina_destino(request, plantilla, clave_meta, **extra):
     ctx = {**_contexto_publico(request), **extra}
-    ctx['precio_desde'] = precio_desde()
     if ctx['precio_desde'] is None:
         return redirect('sitio:flota')
     ctx['vehiculos'] = vehiculos_portada(6)
     ctx['meta_description'] = cortar(
         texto(clave_meta, ctx['idioma'], precio=f"{ctx['precio_desde']:,.0f}")
-    )
-    ctx['datos_estructurados'] = datos_estructurados_empresa(
-        ctx['empresa'], ctx['sitio'], request, ctx['meta_description'], ctx['precio_desde'],
     )
     return render(request, plantilla, ctx)
 
@@ -368,6 +369,7 @@ def vehiculo_detalle(request, slug):
     tarifa = vehiculo.tarifa_diaria
     ctx.update({
         'vehiculo': vehiculo,
+        'nombre_titulo': nombre_para_titulo(vehiculo, ctx['idioma']),
         'ocupadas_json': json.dumps(fechas_ocupadas(vehiculo, hoy, hasta)),
         'mantenimiento_json': json.dumps(bloques_mantenimiento_dia(vehiculo, hoy, hasta)),
         'fecha_min': hoy.isoformat(),
@@ -519,7 +521,7 @@ CAMPOS_PESTANA_SITIO = {
         'home_mostrar_categorias', 'home_mostrar_destacados', 'home_destacados_cantidad', 'home_mostrar_cta',
         'home_mostrar_contador', 'home_mostrar_redes_hero',
         'servicio_24h', 'entrega_aeropuertos', 'mostrar_resenas',
-        'resena_calificacion', 'resena_cantidad',
+        'resena_calificacion', 'resena_cantidad', 'resena_enlace',
     },
     'contacto': {
         'whatsapp', 'whatsapp_mensaje', 'whatsapp_flotante', 'mostrar_whatsapp',

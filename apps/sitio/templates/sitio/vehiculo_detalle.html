@@ -1,7 +1,7 @@
 {% extends "sitio/base_public.html" %}
 {% load static sitio_extras imagenes %}
 
-{% block title %}{% t_ciudad 'seo_vehiculo' vehiculo=vehiculo.nombre_corto %} — USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }}{% t 'flota_dia' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t_ciudad 'seo_vehiculo' vehiculo=nombre_titulo ciudad=ciudad_corta %} — USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }}{% t 'flota_dia' %}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
 {% block og_title %}{% t_ciudad 'seo_vehiculo' vehiculo=vehiculo.nombre_corto %} — {{ empresa.nombre }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}
@@ -10,7 +10,7 @@
 {% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ vehiculo.get_absolute_url }}{% endblock %}
 {% block og_image %}
 {% with fotos=vehiculo.fotos_para_web %}
-{% if fotos %}<meta property="og:image" content="{% url_absoluta fotos.0.url %}" />{% endif %}
+{% if fotos %}<meta property="og:image" content="{% url_absoluta fotos.0.url %}" />{% else %}{{ block.super }}{% endif %}
 {% endwith %}
 {% endblock %}
 
@@ -32,13 +32,13 @@
         {% if fotos %}
         <div class="sitio-galeria">
           <div class="sitio-galeria-main">
-            <img id="galeriaMain" src="{{ fotos.0.url }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=vehiculo.nombre_corto %}" />
+            <img id="galeriaMain" src="{{ fotos.0.url }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=vehiculo.nombre_corto %}" width="1600" height="1000" />
           </div>
           {% if fotos|length > 1 %}
           <div class="sitio-galeria-thumbs">
             {% for foto in fotos %}
             <button type="button" class="sitio-galeria-thumb{% if forloop.first %} is-active{% endif %}" data-src="{{ foto.url }}" aria-label="Foto {{ forloop.counter }}">
-              <img src="{{ foto|imagen:'chica' }}" alt="" />
+              <img src="{{ foto|imagen:'chica' }}" alt="" width="160" height="100" />
             </button>
             {% endfor %}
           </div>
@@ -176,7 +176,8 @@
         <div class="sitio-lateral-sticky">
           <div class="sitio-reserva-panel">
             <header class="sitio-detalle-header sitio-detalle-header--desktop">
-              <h1 class="sitio-detalle-titulo">{{ vehiculo.nombre_corto }}</h1>
+              {# El h1 es el de la versión móvil (el que lee Google); aquí se repite el mismo título. #}
+              <p class="sitio-detalle-titulo" role="heading" aria-level="1">{{ vehiculo.nombre_corto }}</p>
               <p class="sitio-detalle-ref">Ref. VEH-{{ vehiculo.pk|stringformat:"04d" }}</p>
             </header>
 
@@ -256,6 +257,10 @@
           {% endif %}
         </div>
       </div>
+    </div>
+    <div class="sitio-faq-corta">
+      <h2>{% t 'faq_titulo' %}</h2>
+      {% include "sitio/partials/preguntas.html" with corta=True %}
     </div>
   </div>
 </section>

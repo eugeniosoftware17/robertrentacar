@@ -5,6 +5,9 @@ import re
 from django.db import models
 
 
+ENLACE_RESENAS = 'https://share.google/Rgv0l703tNeGMne0P'
+
+
 class ConfiguracionSitio(models.Model):
     class HomeDiseno(models.TextChoices):
         CLASICO = 'clasico', 'Clásico — texto + panel lateral'
@@ -86,6 +89,10 @@ class ConfiguracionSitio(models.Model):
         'Calificación (de 5)', max_digits=2, decimal_places=1, default=Decimal('5.0'),
     )
     resena_cantidad = models.PositiveIntegerField('Cantidad de reseñas', default=0)
+    resena_enlace = models.URLField(
+        'Enlace para pedir reseñas', max_length=300, blank=True, default=ENLACE_RESENAS,
+        help_text='En el perfil de Google del negocio: botón «Pedir reseñas» y copiar el enlace.',
+    )
     logo = models.ImageField(
         'Logo del sitio',
         upload_to='sitio/logo/',
@@ -214,6 +221,10 @@ class ConfiguracionSitio(models.Model):
         if texto:
             return f'https://wa.me/{numero}?text={quote(texto.strip())}'
         return f'https://wa.me/{numero}'
+
+    @property
+    def enlace_resenas(self):
+        return self.resena_enlace or ENLACE_RESENAS
 
     def redes_sociales(self):
         """Redes activas según URL + casilla «mostrar»."""

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Correos | {{ empresa.nombre }}</title>
+  <style>
+    body { margin: 0; padding: 0 16px; font-family: Arial, sans-serif; background: #f3f6f5; color: #24302f; }
+    main { max-width: 440px; margin: 12vh auto; padding: 28px; background: #fff; border-radius: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+    h1 { margin-top: 0; font-size: 1.3rem; color: #0b4a4f; }
+    button { padding: 12px 20px; border: 0; border-radius: 8px; background: #0b4a4f; color: #fff; font-size: 1rem; cursor: pointer; }
+    small { color: #5d6b69; }
+  </style>
+</head>
+<body>
+<main>
+  {% if not email %}
+  <h1>Este enlace no es válido</h1>
+  <p>Abre de nuevo el enlace desde el correo que recibiste.<br><small lang="en">This link is not valid.</small></p>
+  {% elif listo %}
+  <h1>Listo</h1>
+  <p>No enviaremos más correos a {{ email }}.<br><small lang="en">You will not receive more emails from us.</small></p>
+  {% else %}
+  <h1>¿Dejar de recibir correos?</h1>
+  <p>{{ empresa.nombre }} no volverá a escribir a {{ email }}.<br><small lang="en">Stop receiving emails from us?</small></p>
+  <form method="post"><button type="submit">Confirmar / Confirm</button></form>
+  {% endif %}
+</main>
+</body>
+</html>

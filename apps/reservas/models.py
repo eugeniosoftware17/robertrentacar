@@ -140,6 +140,7 @@ class Reserva(models.Model):
         'Devolución registrada el', blank=True, null=True,
         help_text='Se usa para borrar el video de entrega unos días después de la devolución.',
     )
+    resena_pedida_en = models.DateTimeField('Reseña pedida el', blank=True, null=True, editable=False)
     deducible = models.DecimalField(
         'Deducible (USD$)', max_digits=10, decimal_places=2, blank=True, null=True,
         help_text='Monto que asume el cliente en caso de accidente o daño.',
@@ -278,6 +279,11 @@ class Reserva(models.Model):
             'pendiente': 'Sin pagar',
         }
         return labels[self.estado_pago]
+
+    @property
+    def telefono_whatsapp(self):
+        from .resenas import numero_whatsapp
+        return numero_whatsapp(self.cliente.telefono)
 
     @property
     def es_entrega_hoy(self):

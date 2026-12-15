@@ -27,7 +27,7 @@
     {% endif %}
     {% endif %}
 
-    {% if menu_permisos.reservas or menu_permisos.clientes or menu_permisos.pagos %}
+    {% if menu_permisos.reservas or menu_permisos.clientes or menu_permisos.pagos or menu_permisos.correos %}
     <div class="nav-label">Comercial</div>
     {% if menu_permisos.reservas %}
     <a class="nav-item" href="{% url 'reservas:lista' %}">Reservas</a>
@@ -40,6 +40,9 @@
     {% endif %}
     {% if menu_permisos.pagos %}
     <a class="nav-item" href="{% url 'pagos:lista' %}">Pagos</a>
+    {% endif %}
+    {% if menu_permisos.correos %}
+    <a class="nav-item" href="{% url 'correos:lista' %}">Correos</a>
     {% endif %}
     {% endif %}
 

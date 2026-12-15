@@ -1,4 +1,4 @@
-{% load static sitio_extras %}
+{% load static sitio_extras imagenes %}
 <!doctype html>
 <html lang="{% if idioma_actual == 'es' %}es-DO{% else %}{{ idioma_actual }}{% endif %}">
 <head>
@@ -26,9 +26,16 @@
   <meta property="og:title" content="{% block og_title %}{{ empresa.nombre }}{% endblock %}" />
   <meta property="og:description" content="{% block og_description %}{% firstof meta_description empresa.nombre %}{% endblock %}" />
   <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
-  {% block og_image %}{% endblock %}
+  {% block og_image %}
+  {% static 'sitio/compartir.jpg' as imagen_compartir %}
+  <meta property="og:image" content="{% url_absoluta imagen_compartir %}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="{{ empresa.nombre }}" />
+  {% endblock %}
   <meta name="twitter:card" content="summary_large_image" />
   {% block structured_data %}{% endblock %}
+  {% if datos_negocio %}<script type="application/ld+json">{{ datos_negocio|safe }}</script>{% endif %}
   {% include "partials/favicon.html" %}
   <link rel="stylesheet" href="{% static 'sitio/sitio.css' %}" />
   {% if sitio.css_global %}
@@ -41,7 +48,7 @@
     <div class="sitio-container sitio-header-inner">
       <a class="sitio-logo" href="{% url 'sitio:home' %}">
         {% if sitio.tiene_logo %}
-        <img src="{{ sitio.logo.url }}" alt="{{ empresa.nombre }}" class="sitio-logo-img" />
+        <img src="{{ sitio.logo.url }}" alt="{{ empresa.nombre }}" class="sitio-logo-img" width="48" height="48" />
         {% else %}
         <span class="sitio-logo-mark">RC</span>
         {% endif %}
@@ -63,7 +70,7 @@
           <summary aria-label="Idioma / Language">🌐 {{ idioma_actual|upper }}</summary>
           <div class="sitio-idioma-menu">
             {% for v in versiones_idioma %}
-            <a href="{{ v.ruta }}" lang="{{ v.codigo }}" hreflang="{{ v.codigo }}" class="{% if v.activo %}sitio-idioma-activo{% endif %}">{{ v.nombre }}</a>
+            <a href="{{ v.ruta }}" aria-label="{{ v.nombre }}" lang="{{ v.codigo }}" hreflang="{{ v.codigo }}" class="{% if v.activo %}sitio-idioma-activo{% endif %}">{{ v.nombre }}</a>
             {% endfor %}
           </div>
         </details>

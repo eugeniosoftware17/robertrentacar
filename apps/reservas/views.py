@@ -8,6 +8,7 @@ from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from apps.configuracion.models import ConfiguracionEmpresa
 from apps.core.utils import paginar_queryset
@@ -17,6 +18,7 @@ from apps.vehiculos.models import Vehiculo
 from .forms import ConductorAdicionalForm, DevolucionForm, EntregaForm, ReservaForm
 from .models import ConductorAdicional, Reserva
 from .pdf import render_pdf
+from .resenas import url_pedir_resena
 from .services import actualizar_estado_vehiculo
 
 logger = logging.getLogger(__name__)
@@ -261,7 +263,7 @@ def _notificar_devolucion(reserva):
         f'Total pagado: USD$ {reserva.precio_total}\n\n'
         f'Nos encantaría conocer su opinión. Si tuvo una buena experiencia, \n'
         f'le agradecemos mucho que nos deje una reseña en Google:\n\n'
-        f'👉 https://share.google/Rgv0l703tNeGMne0P\n\n'
+        f'👉 {ConfiguracionSitio.obtener().enlace_resenas}\n\n'
         f'Su opinión nos ayuda a seguir mejorando y a que otros viajeros \n'
         f'puedan encontrarnos.\n\n'
         f'¡Gracias y esperamos verle pronto!\n\n'
@@ -319,6 +321,24 @@ def editar(request, pk):
         'tarifas_json': _tarifas_vehiculos(),
         'ocupacion_json': _ocupacion_por_vehiculo(excluir_reserva_id=reserva.pk),
     })
+
+
+@require_POST
+def pedir_resena(request, pk):
+    """Anota que se pidió la reseña y abre WhatsApp con el mensaje escrito; lo envía la persona."""
+    reserva = get_object_or_404(
+        Reserva.objects.select_related('cliente', 'vehiculo'), pk=pk, estado=Reserva.Estado.COMPLETADA,
+    )
+    url = url_pedir_resena(
+        reserva, ConfiguracionEmpresa.obtener().nombre, ConfiguracionSitio.obtener().enlace_resenas,
+        request.POST.get('idioma', 'es'),
+    )
+    if not url:
+        messages.error(request, 'El teléfono del cliente está incompleto: corrígelo para pedirle la reseña.')
+        return redirect('clientes:editar', pk=reserva.cliente_id)
+    # update() y no save(): guardar la reserva recalcula su precio con la tarifa de hoy.
+    Reserva.objects.filter(pk=pk).update(resena_pedida_en=timezone.now())
+    return redirect(url)
 
 
 def cancelar(request, pk):

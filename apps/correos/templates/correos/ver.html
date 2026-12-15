@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Correo enviado{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/modulo.css' %}" />
+<link rel="stylesheet" href="{% static 'correos/correos.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="mod-card mod-form-card">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">{{ correo.asunto }}</div>
+      <div class="mod-card-hint">Para {{ correo.nombre }} &lt;{{ correo.email }}&gt; · {{ correo.creado_en|date:"d/m/Y H:i" }}{% if correo.enviado_por %} · por {{ correo.enviado_por }}{% endif %}</div>
+    </div>
+    <span class="mod-badge {% if correo.estado == 'enviado' %}verde{% else %}rojo{% endif %}">{{ correo.get_estado_display }}</span>
+  </div>
+  <div class="correos-mensaje">{{ correo.mensaje|linebreaks }}</div>
+  {% if correo.error %}<p class="correos-mensaje mod-error">Error: {{ correo.error }}</p>{% endif %}
+  <div class="correos-acciones"><a href="{% url 'correos:lista' %}" class="mod-btn mod-btn-sec">Volver</a></div>
+</div>
+{% endblock %}

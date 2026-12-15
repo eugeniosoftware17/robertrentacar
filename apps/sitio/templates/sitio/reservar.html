@@ -13,7 +13,7 @@
     <div class="sitio-reserva-vehiculo">
       {% with fotos=vehiculo.fotos_para_web %}
       {% if fotos %}
-      <img src="{{ fotos.0|imagen:'mediana' }}" alt="{{ vehiculo.nombre_corto }}" class="sitio-reserva-vehiculo-img" />
+      <img src="{{ fotos.0|imagen:'mediana' }}" alt="{{ vehiculo.nombre_corto }}" class="sitio-reserva-vehiculo-img" width="84" height="64" />
       {% else %}
       <span class="sitio-reserva-vehiculo-img sitio-reserva-vehiculo-img--empty">{% t 'flota_sin_foto' %}</span>
       {% endif %}

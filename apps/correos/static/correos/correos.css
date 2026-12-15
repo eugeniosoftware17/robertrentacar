@@ -1,0 +1,19 @@
+.correos-whatsapp { margin-bottom: 16px; }
+.correos-whatsapp-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 14px 17px 17px; }
+.correos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+#correo-form .mod-field, #correo-confirma { margin-top: 14px; }
+.correos-ayuda { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-3); }
+.correos-personas { max-height: 290px; margin: 14px 0 0; padding: 4px 12px; overflow-y: auto; border: 1px solid var(--line); border-radius: 9px; }
+.correos-personas legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.correos-persona { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--text); font-size: 13px; cursor: pointer; }
+.correos-persona:last-child { border-bottom: 0; }
+.correos-persona > span:first-of-type { flex: 1; min-width: 160px; }
+.correos-persona small { display: block; color: var(--text-3); overflow-wrap: anywhere; }
+.correos-persona input { width: auto; accent-color: var(--accent); }
+.correos-persona.no-aplica { opacity: .5; cursor: default; }
+#correo-repetir { margin-top: 14px; }
+#correo-form [hidden] { display: none; }
+#correo-form .errorlist { margin: 4px 0 0; padding: 0; list-style: none; }
+.correos-mensaje { padding: 18px 17px 0; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.correos-mensaje p { margin-bottom: 12px; }
+.correos-acciones { padding: 16px 17px; }

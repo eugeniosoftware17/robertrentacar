@@ -1,9 +1,8 @@
 {% extends "sitio/base_public.html" %}
 {% load sitio_extras %}
 
-{% block title %}{% t 'pre_titulo' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t 'pre_titulo' %}{% endblock %}
 {% block og_title %}{% t 'pre_titulo' %}{% endblock %}
-{% block structured_data %}<script type="application/ld+json">{{ datos_estructurados|safe }}</script>{% endblock %}
 
 {% block content %}
 <section class="sitio-section sitio-section--top">

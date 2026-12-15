@@ -3,7 +3,7 @@
   <a href="{{ v.get_absolute_url }}">
     {% with fotos=v.fotos_para_web %}
     {% if fotos %}
-    <img src="{{ fotos.0|imagen:'mediana' }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=v.nombre_corto %}" class="sitio-card-img" loading="lazy" />
+    <img src="{{ fotos.0|imagen:'mediana' }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=v.nombre_corto %}" class="sitio-card-img" width="640" height="400" loading="lazy" />
     {% else %}
     <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
     {% endif %}

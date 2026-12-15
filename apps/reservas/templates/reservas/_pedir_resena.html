@@ -1,0 +1,12 @@
+{% if reserva.estado == 'completada' %}
+{% if reserva.telefono_whatsapp %}
+<form method="post" action="{% url 'reservas:pedir_resena' reserva.pk %}" target="_blank" class="resena-form">
+  {% csrf_token %}
+  <button type="submit" name="idioma" value="es" class="{{ clase }} resena-btn"
+    title="{% if reserva.resena_pedida_en %}Pedida el {{ reserva.resena_pedida_en|date:'d/m/Y' }}. Toca para enviarla otra vez.{% else %}Abre WhatsApp con el mensaje escrito{% endif %}">{% if reserva.resena_pedida_en %}Reseña pedida ✓{% else %}Pedir reseña{% endif %}</button>
+  <button type="submit" name="idioma" value="en" class="{{ clase }} resena-btn--en" title="Mensaje en inglés" aria-label="Pedir reseña en inglés">EN</button>
+</form>
+{% else %}
+<a href="{% url 'clientes:editar' reserva.cliente_id %}" class="{{ clase }}" title="Corrige el teléfono del cliente para pedirle la reseña">Teléfono incompleto</a>
+{% endif %}
+{% endif %}

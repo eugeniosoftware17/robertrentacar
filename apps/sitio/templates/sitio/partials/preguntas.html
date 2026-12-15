@@ -1,10 +1,14 @@
 {% load sitio_extras %}
 <div class="sitio-preguntas">
+  {% if not corta %}
   <details open><summary>{% t 'faq_precio_p' %}</summary><p>{% t_ciudad 'faq_precio_r' %}</p></details>
   <details><summary>{% t 'faq_aeropuerto_p' %}</summary><p>{% t 'faq_aeropuerto_r' %}</p></details>
+  {% endif %}
   <details><summary>{% t 'faq_documentos_p' %}</summary><p>{% t 'faq_documentos_r' %}</p></details>
   <details><summary>{% t 'faq_tarjeta_p' %}</summary><p>{% t 'faq_tarjeta_r' %}</p></details>
   <details><summary>{% t 'faq_deposito_p' %}</summary><p>{% t 'faq_deposito_r' %}</p></details>
+  {% if not corta %}
   <details><summary>{% t 'faq_reserva_p' %}</summary><p>{% t_ciudad 'faq_reserva_r' %}</p></details>
   <details><summary>{% t 'faq_horario_p' %}</summary><p>{% t 'faq_horario_r' %}</p></details>
+  {% endif %}
 </div>

@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 from decouple import Csv, config
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -37,11 +38,13 @@ INSTALLED_APPS = [
     'apps.configuracion',
     'apps.finanzas',
     'apps.sitio',
+    'apps.correos',
 ]
 
 MIDDLEWARE = [
     'apps.core.middleware.DominioCanonicoMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
@@ -141,6 +144,29 @@ WHITENOISE_AUTOREFRESH = True
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Los navegadores solo usarán https durante un año. Sin subdominios: correo y cPanel tienen su propio certificado.
+SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
+
+# De dónde puede cargar cosas una página. 'unsafe-inline' hace falta por los estilos y scripts
+# escritos en las plantillas y los que se agregan desde el panel (Sitio web → Avanzado).
+_GOOGLE_MEDICION = [
+    'https://*.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com',
+]
+SECURE_CSP = {
+    'default-src': [CSP.SELF],
+    'script-src': [CSP.SELF, CSP.UNSAFE_INLINE, *_GOOGLE_MEDICION],
+    'style-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    'img-src': [CSP.SELF, 'https:', 'data:', 'blob:'],
+    'font-src': [CSP.SELF, 'data:'],
+    'connect-src': [CSP.SELF, *_GOOGLE_MEDICION],
+    'frame-src': [CSP.SELF, 'https://www.google.com', 'https://maps.google.com', 'https://www.youtube.com'],
+    # WhatsApp: pedir una reseña es un formulario que termina allí.
+    'form-action': [CSP.SELF, 'https://wa.me', 'https://api.whatsapp.com'],
+    'frame-ancestors': [CSP.NONE],
+    'object-src': [CSP.NONE],
+    'base-uri': [CSP.SELF],
+}
 
 # Alojamiento externo de las imágenes públicas (ver apps/core/storage.py).
 # Sin clave, todo se guarda en MEDIA_ROOT. Los tests nunca suben nada.

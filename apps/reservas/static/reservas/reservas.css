@@ -287,6 +287,10 @@
 .mod-link.rojo { color: var(--color-red); }
 .mod-link.verde { color: #1f7a55; }
 
+.resena-form { display: inline-flex; gap: 0.3rem; }
+.resena-form .mod-link { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; }
+.resena-form .mod-link.resena-btn--en { margin-left: 2px; font-size: 11px; }
+
 .checklist-resumen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

@@ -9,7 +9,7 @@ from apps.mantenimiento.models import Mantenimiento
 from apps.reservas.models import Reserva
 from apps.vehiculos.models import CategoriaVehiculo, Vehiculo
 
-from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_transmision
+from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_color, texto_transmision
 
 RESERVA_LIMITE_INTENTOS = 5
 RESERVA_LIMITE_VENTANA_SEGUNDOS = 15 * 60
@@ -70,6 +70,21 @@ def precio_desde(vehiculos=None):
     """Tarifa diaria más baja publicada, o None si no hay vehículos."""
     qs = vehiculos_publicos() if vehiculos is None else vehiculos
     return qs.aggregate(minimo=Min('tarifa_diaria'))['minimo']
+
+
+def nombre_para_titulo(vehiculo, idioma):
+    """Nombre del vehículo; si hay otro igual publicado se añade el color o la referencia,
+    para que dos páginas no tengan el mismo título."""
+    iguales = vehiculos_publicos().exclude(pk=vehiculo.pk).filter(
+        marca__iexact=vehiculo.marca, modelo__iexact=vehiculo.modelo, anio=vehiculo.anio,
+    )
+    colores = {v.color.strip().lower() for v in iguales}
+    if not colores:
+        return vehiculo.nombre_corto
+    color = vehiculo.color.strip()
+    if color and color.lower() not in colores:
+        return f'{vehiculo.nombre_corto} {texto_color(color, idioma)}'
+    return f'{vehiculo.nombre_corto} (VEH-{vehiculo.pk:04d})'
 
 
 def tipos_publicos():

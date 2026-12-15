@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Correos{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/modulo.css' %}" />
+<link rel="stylesheet" href="{% static 'correos/correos.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="mod-toolbar">
+  <form class="mod-buscar" method="get">
+    <input type="text" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre, correo o asunto..." class="mod-input" />
+    <select name="tipo" class="mod-input mod-select" aria-label="Tipo de correo">
+      <option value="">Todos los tipos</option>
+      {% for clave, etiqueta in tipos %}<option value="{{ clave }}" {% if clave == tipo %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="mod-btn mod-btn-sec">Filtrar</button>
+  </form>
+  <a href="{% url 'correos:nuevo' %}" class="mod-btn mod-btn-prim">+ Nuevo correo</a>
+</div>
+
+<div class="mod-card correos-whatsapp">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">Pedir reseña por WhatsApp</div>
+      <div class="mod-card-hint">Para clientes anteriores que no están en el sistema. Abre WhatsApp con el mensaje escrito.</div>
+    </div>
+  </div>
+  <form method="post" action="{% url 'correos:resena_whatsapp' %}" target="_blank" class="correos-whatsapp-form">
+    {% csrf_token %}
+    <div class="mod-field">{{ whatsapp_form.nombre.label_tag }}{{ whatsapp_form.nombre }}</div>
+    <div class="mod-field">{{ whatsapp_form.telefono.label_tag }}{{ whatsapp_form.telefono }}</div>
+    <div class="mod-field">{{ whatsapp_form.idioma.label_tag }}{{ whatsapp_form.idioma }}</div>
+    <button type="submit" class="mod-btn mod-btn-sec">Abrir WhatsApp</button>
+  </form>
+</div>
+
+<div class="mod-card">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">Historial</div>
+      <div class="mod-card-hint">{{ total }} correo{{ total|pluralize }} · hoy {{ hoy }} de {{ maximo }}</div>
+    </div>
+  </div>
+  {% if page_obj %}
+  <div class="mod-tabla-wrap">
+    <table class="mod-tabla">
+      <thead><tr><th>Para</th><th>Tipo</th><th>Asunto</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {% for c in page_obj %}
+        <tr>
+          <td><div class="mod-nombre">{{ c.nombre|default:c.email }}</div>{% if c.nombre %}<div class="mod-sub">{{ c.email }}</div>{% endif %}</td>
+          <td>{{ c.get_plantilla_display }}</td>
+          <td>{{ c.asunto }}</td>
+          <td>{{ c.creado_en|date:"d/m/Y H:i" }}</td>
+          <td><span class="mod-badge {% if c.estado == 'enviado' %}verde{% else %}rojo{% endif %}">{{ c.get_estado_display }}</span></td>
+          <td class="mod-acciones"><a href="{% url 'correos:ver' c.pk %}" class="mod-link">Ver</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="mod-vacio"><p>No hay correos para mostrar.</p><a href="{% url 'correos:nuevo' %}" class="mod-btn mod-btn-prim">Escribir un correo</a></div>
+  {% endif %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

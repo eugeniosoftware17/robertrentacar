@@ -126,6 +126,29 @@ class MetadatosTests(TestCase):
         self.assertIn('<title>Rent a car en Santiago, República Dominicana', self.html('/'))
         self.assertIn('<title>Renta de autos en Santiago', self.html('/flota/'))
 
+    def test_cada_pagina_se_puede_compartir_y_lleva_los_datos_del_negocio(self):
+        Vehiculo.objects.filter(pk=self.vehiculo.pk).update(foto_url='', visible_en_web=True)
+        for url in ('/', '/flota/', f'/renta/{self.categoria.slug}/', '/precios-rent-car-santiago/', self.vehiculo.get_absolute_url()):
+            html = self.html(url)
+            self.assertRegex(html, r'og:image" content="http://testserver/static/sitio/compartir[^"]*\.jpg"', url)
+            self.assertEqual(html.count('"AutoRental"'), 1, url)
+            self.assertEqual(html.count('<h1'), 1, url)
+            self.assertIn("object-src 'none'", self.client.get(url)['Content-Security-Policy'])
+            for img in re.findall('<img[^>]*>', html):
+                self.assertIn('width=', img)
+
+    def test_dos_vehiculos_iguales_no_repiten_el_titulo(self):
+        def titulo(v):
+            return re.search('<title>(.*?)</title>', self.html(v.get_absolute_url()))[1]
+
+        datos = {'visible_en_web': True, 'categoria': self.categoria, 'marca': 'Honda', 'modelo': 'CR-V', 'anio': 2021}
+        uno = crear_vehiculo(**datos, color='Blanco', placa='TIT-1')
+        dos = crear_vehiculo(**datos, color='Negro', placa='TIT-2')
+        self.assertIn('Honda CR-V 2021 Blanco en Santiago', titulo(uno))
+        Vehiculo.objects.filter(pk=dos.pk).update(color='blanco')
+        self.assertNotEqual(titulo(uno), titulo(dos))
+        self.assertNotIn('VEH-', titulo(self.vehiculo))
+
 
 class DireccionAnteriorTests(TestCase):
     def test_corregir_el_nombre_cambia_la_direccion_y_redirige_la_vieja(self):

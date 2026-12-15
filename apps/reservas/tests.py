@@ -1,15 +1,19 @@
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import unquote
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.clientes.models import Cliente
 from apps.vehiculos.models import CategoriaVehiculo, Vehiculo
 
 from .models import Reserva
+from .resenas import numero_whatsapp
 from .services import actualizar_estado_vehiculo, limpiar_videos_entrega_vencidos
 
 
@@ -260,3 +264,53 @@ class LimpiarVideosEntregaVencidosTests(TestCase):
         self.assertEqual(borrados, 0)
         reserva.refresh_from_db()
         self.assertTrue(reserva.video_entrega)
+
+
+class PedirResenaTests(TestCase):
+    def setUp(self):
+        hoy = timezone.localdate()
+        self.client.force_login(get_user_model().objects.create_superuser('admin', 'a@x.test', 'x'))
+        self.reserva = Reserva.objects.create(
+            cliente=crear_cliente(), vehiculo=crear_vehiculo(), estado=Reserva.Estado.COMPLETADA,
+            fecha_inicio=hoy - timedelta(days=3), fecha_fin=hoy - timedelta(days=1),
+        )
+        self.url = reverse('reservas:pedir_resena', args=[self.reserva.pk])
+
+    def test_normaliza_el_telefono(self):
+        for telefono, esperado in {
+            '809-555-0000': '18095550000', '+1 (829) 555-0000': '18295550000', '+8095550000': '18095550000',
+            '+34 612 345 678': '34612345678', '0034612345678': '34612345678', '809555000': '', '': '',
+        }.items():
+            self.assertEqual(numero_whatsapp(telefono), esperado, telefono)
+
+    def test_abre_whatsapp_con_el_mensaje_y_lo_anota(self):
+        Vehiculo.objects.update(tarifa_diaria=Decimal('9999'))
+        r = self.client.post(self.url, {'idioma': 'es'})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r['Location'].startswith('https://wa.me/18095550000?text='))
+        texto = unquote(r['Location'])
+        self.assertIn('¡Hola, Juan!', texto)
+        self.assertIn('https://share.google/', texto)
+        precio = self.reserva.precio_total
+        self.reserva.refresh_from_db()
+        self.assertIsNotNone(self.reserva.resena_pedida_en)
+        self.assertEqual(self.reserva.precio_total, precio)
+        self.assertContains(self.client.get(reverse('reservas:lista')), 'Reseña pedida ✓')
+
+    def test_mensaje_en_ingles(self):
+        self.assertIn('Hi Juan!', unquote(self.client.post(self.url, {'idioma': 'en'})['Location']))
+
+    def test_solo_en_reservas_completadas_y_por_post(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        Reserva.objects.update(estado=Reserva.Estado.ACTIVA)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('reservas:lista')), 'Pedir reseña')
+
+    def test_telefono_incompleto_lleva_al_cliente(self):
+        Cliente.objects.update(telefono='809555')
+        self.assertContains(self.client.get(reverse('reservas:lista')), 'Teléfono incompleto')
+        self.assertRedirects(
+            self.client.post(self.url), reverse('clientes:editar', args=[self.reserva.cliente_id]),
+        )
+        self.reserva.refresh_from_db()
+        self.assertIsNone(self.reserva.resena_pedida_en)

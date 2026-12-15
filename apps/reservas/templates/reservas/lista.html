@@ -92,6 +92,7 @@
             {% if reserva.puede_registrar_devolucion and reserva.entrega_registrada %}
             <a href="{% url 'reservas:devolucion' reserva.pk %}" class="mod-link verde">Devolución</a>
             {% endif %}
+            {% include "reservas/_pedir_resena.html" with clase="mod-link verde" %}
             <a href="{% url 'reservas:contrato' reserva.pk %}" class="mod-link">Contrato</a>
             <a href="{% url 'pagos:crear' %}?reserva={{ reserva.pk }}" class="mod-link">Pago</a>
             {% if reserva.estado != 'cancelada' %}
@@ -161,6 +162,7 @@
         {% if reserva.puede_registrar_devolucion and reserva.entrega_registrada %}
         <a href="{% url 'reservas:devolucion' reserva.pk %}" class="mod-btn mod-btn-sec" style="color:#38a169;">Devolución</a>
         {% endif %}
+        {% include "reservas/_pedir_resena.html" with clase="mod-btn mod-btn-sec" %}
         {% if reserva.estado != 'cancelada' %}
         <a href="{% url 'reservas:cancelar' reserva.pk %}" class="mod-btn mod-btn-sec" style="color:#e53e3e;">Cancelar</a>
         {% endif %}
