@@ -15,23 +15,7 @@
 {% endblock %}
 
 {% block structured_data %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": "{{ vehiculo.nombre_corto|escapejs }}",
-  "description": "{{ meta_description|escapejs }}",
-  "sku": "VEH-{{ vehiculo.pk|stringformat:'04d' }}",
-  "brand": { "@type": "Brand", "name": "{{ vehiculo.marca|escapejs }}" },
-  "offers": {
-    "@type": "Offer",
-    "priceCurrency": "DOP",
-    "price": "{{ vehiculo.tarifa_diaria }}",
-    "availability": "https://schema.org/InStock",
-    "url": "{{ request.scheme }}://{{ request.get_host }}{{ vehiculo.get_absolute_url|escapejs }}"
-  }
-}
-</script>
+<script type="application/ld+json">{{ datos_estructurados|safe }}</script>
 {% endblock %}
 
 {% block content %}

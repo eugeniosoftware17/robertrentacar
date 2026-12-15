@@ -1,7 +1,7 @@
 {% extends "sitio/base_public.html" %}
 {% load sitio_extras imagenes %}
 
-{% block title %}{% if idioma_actual == 'en' %}Vehicle rental{% if empresa.ciudad %} in {{ empresa.ciudad }}{% endif %}{% else %}Alquiler de vehículos{% if empresa.ciudad %} en {{ empresa.ciudad }}{% endif %}{% endif %} — {% t 'nav_vehiculos' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t_ciudad 'seo_flota' %} — {% t 'seo_flota_extra' %} | {{ empresa.nombre }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
 {% block og_title %}{% t 'nav_vehiculos' %} — {{ empresa.nombre }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}

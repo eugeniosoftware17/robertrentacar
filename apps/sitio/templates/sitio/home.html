@@ -1,8 +1,8 @@
 {% extends "sitio/base_public.html" %}
 {% load static sitio_extras imagenes %}
 
-{% block title %}{% if idioma_actual == 'en' %}Car rental{% if empresa.ciudad %} in {{ empresa.ciudad }}{% endif %}{% else %}Alquiler de carros{% if empresa.ciudad %} en {{ empresa.ciudad }}{% endif %}{% endif %} — {% campo sitio 'home_titulo' %} | {{ empresa.nombre }}{% endblock %}
-{% block og_title %}{% campo sitio 'home_titulo' %} — {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t_ciudad 'seo_home' %} — {% t 'seo_home_extra' %} | {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t_ciudad 'seo_home' %} — {{ empresa.nombre }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}
 {% block robots %}{% if es_vista_previa %}noindex, nofollow{% else %}index, follow{% endif %}{% endblock %}
@@ -13,7 +13,7 @@
   "@context": "https://schema.org",
   "@type": "AutoRental",
   "name": "{{ empresa.nombre|escapejs }}",
-  "url": "{{ request.build_absolute_uri|escapejs }}",
+  "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
   {% if empresa.telefono %}"telephone": "{{ empresa.telefono|escapejs }}",{% endif %}
   {% if empresa.direccion or empresa.ciudad %}"address": {
     "@type": "PostalAddress",
@@ -23,7 +23,7 @@
     "addressCountry": "DO"
   },{% endif %}
   "priceRange": "USD$",
-  "openingHours": "{{ sitio.horario|default:'Lun-Dom'|escapejs }}",
+  {% if sitio.servicio_24h %}"openingHours": "Mo-Su 00:00-23:59",{% endif %}
   "areaServed": "{{ empresa.ciudad|default:'República Dominicana'|escapejs }}"
 }
 </script>

@@ -16,7 +16,8 @@
       {% campo sitio 'home_titulo' as titulo_hero %}
       {% campo sitio 'home_subtitulo' as subtitulo_hero %}
       {% campo sitio 'home_texto' as texto_hero %}
-      <h1>{{ titulo_hero }}</h1>
+      {# Si el título es solo el nombre (ya sale arriba), se usa uno que describa el servicio. #}
+      <h1>{% if titulo_hero and titulo_hero != empresa.nombre %}{{ titulo_hero }}{% else %}{% t_ciudad 'seo_home' %}{% endif %}</h1>
       {% if subtitulo_hero %}
       <p class="sitio-lead">{{ subtitulo_hero }}</p>
       {% else %}

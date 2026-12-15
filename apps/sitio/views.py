@@ -19,12 +19,17 @@ SITIO_PREVIEW_IMAGENES = ('home_fondo_imagen', 'logo', 'favicon')
 
 from apps.configuracion.models import ConfiguracionEmpresa
 from apps.core.permisos import es_admin_sistema
-from apps.vehiculos.models import CategoriaVehiculo, Vehiculo
+from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
 from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
 from .i18n import COOKIE_IDIOMA, idioma_actual
 from .models import ConfiguracionSitio, PaginaInformativa
-from .seo import meta_descripcion_flota, meta_descripcion_home, meta_descripcion_vehiculo
+from .seo import (
+    datos_estructurados_vehiculo,
+    meta_descripcion_flota,
+    meta_descripcion_home,
+    meta_descripcion_vehiculo,
+)
 from .services import (
     bloques_mantenimiento_dia,
     demasiados_intentos_reserva,
@@ -236,8 +241,11 @@ def flota(request):
 
 @login_not_required
 def vehiculo_detalle(request, slug):
+    vehiculo = Vehiculo.objects.filter(slug=slug).first()
+    if vehiculo is None:
+        anterior = get_object_or_404(DireccionAnterior.objects.select_related('vehiculo'), slug=slug)
+        return redirect(anterior.vehiculo, permanent=True)
     ctx = _contexto_publico(request)
-    vehiculo = get_object_or_404(Vehiculo, slug=slug)
     if not vehiculo_reservable(vehiculo):
         return render(request, 'sitio/no_disponible.html', ctx, status=404)
 
@@ -258,6 +266,7 @@ def vehiculo_detalle(request, slug):
             f'(Ref. {vehiculo.placa}). ¿Está disponible?'
         ),
     })
+    ctx['datos_estructurados'] = datos_estructurados_vehiculo(vehiculo, ctx['meta_description'], request)
     return render(request, 'sitio/vehiculo_detalle.html', ctx)
 
 

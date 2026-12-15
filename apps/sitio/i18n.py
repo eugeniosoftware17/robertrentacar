@@ -23,6 +23,13 @@ TEXTOS = {
     'footer_siguenos': {'es': 'Síguenos', 'en': 'Follow us'},
     'footer_desarrollado_por': {'es': 'Desarrollado por', 'en': 'Powered by'},
 
+    # Títulos para buscadores
+    'seo_home': {'es': 'Rent a car en {ciudad}', 'en': 'Car rental in {ciudad}'},
+    'seo_home_extra': {'es': 'Alquiler de carros', 'en': 'Rent a car'},
+    'seo_flota': {'es': 'Renta de autos en {ciudad}', 'en': 'Vehicle rental in {ciudad}'},
+    'seo_flota_extra': {'es': 'Nuestra flota', 'en': 'Our fleet'},
+    'seo_ciudad_defecto': {'es': 'República Dominicana', 'en': 'Dominican Republic'},
+
     # Home
     'home_lead_defecto': {
         'es': 'Alquiler de vehículos con reserva online, tarifas claras y flota verificada.',
@@ -161,7 +168,14 @@ def texto(clave, idioma, **kwargs):
 
 
 def texto_categoria(valor_categoria, idioma):
-    return texto(f'cat_{valor_categoria}', idioma) if valor_categoria else ''
+    """Acepta una CategoriaVehiculo o su identificador ('suv')."""
+    if not valor_categoria:
+        return ''
+    nombre = getattr(valor_categoria, 'nombre', None)
+    clave = f'cat_{valor_categoria.slug if nombre else valor_categoria}'
+    if nombre and (idioma == IDIOMA_DEFECTO or clave not in TEXTOS):
+        return nombre
+    return texto(clave, idioma)
 
 
 def texto_transmision(valor_transmision, idioma):

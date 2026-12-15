@@ -1,5 +1,7 @@
 from django.contrib.auth.middleware import LoginRequiredMiddleware as DjangoLoginRequiredMiddleware
 from django.contrib.auth import logout
+from django.conf import settings
+from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
 import time
@@ -26,6 +28,33 @@ def es_media_publica(path):
     if any(path.startswith(ruta) for ruta in RUTAS_MEDIA_PRIVADAS):
         return False
     return any(path.startswith(ruta) for ruta in RUTAS_MEDIA_PUBLICAS)
+
+
+class DominioCanonicoMiddleware:
+    """Lleva http:// y www. a https://DOMINIO_CANONICO para que Google vea un solo sitio.
+
+    Lee la cabecera Host directamente porque «www» puede no estar en ALLOWED_HOSTS.
+    Solo actúa sobre el dominio propio: localhost y otros dominios no se tocan.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        dominio = settings.DOMINIO_CANONICO
+        host = request.META.get('HTTP_HOST', '').lower().partition(':')[0]
+        if (
+            dominio
+            and host in (dominio, f'www.{dominio}')
+            and (host != dominio or not request.is_secure())
+            # Validación del certificado SSL: debe responder por http.
+            and not request.path.startswith('/.well-known/')
+        ):
+            respuesta = HttpResponsePermanentRedirect(f'https://{dominio}{request.get_full_path()}')
+            if request.method not in ('GET', 'HEAD'):
+                respuesta.status_code = 308  # conserva el método y los datos enviados
+            return respuesta
+        return self.get_response(request)
 
 
 class LoginRequiredMiddleware(DjangoLoginRequiredMiddleware):

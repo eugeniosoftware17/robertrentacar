@@ -1,7 +1,8 @@
+import re
 from decimal import Decimal
 from types import SimpleNamespace
 
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils.text import slugify
 
@@ -140,10 +141,23 @@ class Vehiculo(models.Model):
     def get_absolute_url(self):
         return reverse('sitio:vehiculo', kwargs={'slug': self.slug})
 
+    def slug_desactualizado(self):
+        """True si la dirección web ya no corresponde a marca, modelo y año."""
+        return not re.fullmatch(rf'{re.escape(self.slug_base())}(-\d{{1,2}})?', self.slug)
+
     def save(self, *args, **kwargs):
+        anterior = None
         if not self.slug:
             self.slug = self.generar_slug_unico()
-        super().save(*args, **kwargs)
+        elif self.pk and not kwargs.get('update_fields') and self.slug_desactualizado():
+            anterior = Vehiculo.objects.filter(pk=self.pk).values_list('slug', flat=True).first()
+            if anterior:
+                self.slug = self.generar_slug_unico()
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if anterior and anterior != self.slug:
+                DireccionAnterior.objects.update_or_create(slug=anterior, defaults={'vehiculo': self})
+                DireccionAnterior.objects.filter(slug=self.slug).delete()
 
     def fotos_para_web(self):
         """Hasta 3 imágenes para el sitio público."""
@@ -159,6 +173,21 @@ class Vehiculo(models.Model):
     @property
     def tiene_foto(self):
         return bool(self.foto or self.foto_url)
+
+
+class DireccionAnterior(models.Model):
+    """Dirección web que tuvo un vehículo; redirige a la actual para no perder lo indexado."""
+
+    slug = models.SlugField('Dirección anterior', max_length=120, unique=True)
+    vehiculo = models.ForeignKey(Vehiculo, on_delete=models.CASCADE, related_name='direcciones_anteriores')
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Dirección anterior'
+        verbose_name_plural = 'Direcciones anteriores'
+
+    def __str__(self):
+        return self.slug
 
 
 class VehiculoFoto(models.Model):

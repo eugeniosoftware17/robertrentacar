@@ -17,10 +17,16 @@ def t(context, clave, **kwargs):
 
 
 @register.simple_tag(takes_context=True)
+def t_ciudad(context, clave):
+    """Como {% t %}, completando {ciudad} con la de la empresa."""
+    idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
+    ciudad = getattr(context.get('empresa'), 'ciudad', '') or texto('seo_ciudad_defecto', idioma)
+    return texto(clave, idioma, ciudad=ciudad)
+
+
+@register.simple_tag(takes_context=True)
 def t_categoria(context, valor):
     idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
-    if hasattr(valor, 'nombre'):
-        return valor.nombre
     return texto_categoria(valor, idioma) or str(valor or '')
 
 

@@ -7,13 +7,13 @@
   <title>{% block title %}{{ empresa.nombre }}{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{{ empresa.nombre }} — alquiler de vehículos en República Dominicana. Reserva online.{% endblock %}" />
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
-  <link rel="canonical" href="{% block canonical %}{{ request.build_absolute_uri }}{% endblock %}" />
+  <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
   <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
   <meta property="og:locale" content="es_DO" />
   <meta property="og:site_name" content="{{ empresa.nombre }}" />
   <meta property="og:title" content="{% block og_title %}{{ empresa.nombre }}{% endblock %}" />
   <meta property="og:description" content="{% block og_description %}{{ empresa.nombre }} — alquiler de vehículos en República Dominicana.{% endblock %}" />
-  <meta property="og:url" content="{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}" />
+  <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
   {% block og_image %}{% endblock %}
   <meta name="twitter:card" content="summary_large_image" />
   {% block structured_data %}{% endblock %}

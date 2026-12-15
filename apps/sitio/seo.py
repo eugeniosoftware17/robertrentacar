@@ -1,4 +1,4 @@
-from django.urls import reverse
+import json
 
 from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_transmision
 
@@ -23,6 +23,31 @@ def meta_descripcion_home(empresa, sitio, idioma=IDIOMA_DEFECTO):
         ]
     texto_final = ' '.join(p for p in partes if p)
     return texto_final[:160]
+
+
+def datos_estructurados_vehiculo(vehiculo, descripcion, request):
+    """JSON-LD de la ficha. Se arma en Python porque en la plantilla los números
+    salen con formato local («40,00») y Google los rechaza."""
+    datos = {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        'name': vehiculo.nombre_corto,
+        'description': descripcion,
+        'sku': f'VEH-{vehiculo.pk:04d}',
+        'brand': {'@type': 'Brand', 'name': vehiculo.marca},
+        'offers': {
+            '@type': 'Offer',
+            'priceCurrency': 'USD',
+            'price': f'{vehiculo.tarifa_diaria:.2f}',
+            'availability': 'https://schema.org/InStock',
+            'url': request.build_absolute_uri(vehiculo.get_absolute_url()),
+        },
+    }
+    imagenes = [request.build_absolute_uri(foto.url) for foto in vehiculo.fotos_para_web()]
+    if imagenes:
+        datos['image'] = imagenes
+    # Evita que un texto del panel pueda cerrar la etiqueta <script>.
+    return json.dumps(datos, ensure_ascii=False).replace('<', '\\u003c')
 
 
 def meta_descripcion_vehiculo(vehiculo, empresa, idioma=IDIOMA_DEFECTO):

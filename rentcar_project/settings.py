@@ -9,6 +9,8 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-(n(f5@g^w7_$&f!!uu&3d
 DEBUG = config('DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='127.0.0.1,localhost', cast=Csv())
 PANEL_PATH = config('PANEL_PATH', default='dv-rc-ops')
+# http:// y www. de este dominio redirigen a https://<dominio> (ver apps/core/middleware.py)
+DOMINIO_CANONICO = config('DOMINIO_CANONICO', default='robertrentacarrd.com')
 
 EMPRESA_NOMBRE = config('EMPRESA_NOMBRE', default='Deja Vu Rent Car')
 EMPRESA_TELEFONO = config('EMPRESA_TELEFONO', default='')
@@ -38,6 +40,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'apps.core.middleware.DominioCanonicoMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
