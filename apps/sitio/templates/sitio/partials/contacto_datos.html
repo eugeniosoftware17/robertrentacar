@@ -1,0 +1,10 @@
+{% load sitio_extras %}
+<dl class="sitio-contacto-dl">
+  {% if empresa.direccion %}<div><dt>{% t 'veh_direccion' %}</dt><dd>{{ empresa.direccion }}</dd></div>{% endif %}
+  {% if empresa.telefono %}<div><dt>{% t 'veh_telefono' %}</dt><dd><a href="tel:{{ empresa.telefono }}">{{ empresa.telefono }}</a></dd></div>{% endif %}
+  {% if sitio.horario %}<div><dt>{% t 'veh_condicion_horario' %}</dt><dd>{% horario sitio %}</dd></div>{% endif %}
+</dl>
+<div class="sitio-hero-actions">
+  {% if sitio.whatsapp_activo %}<a href="{% whatsapp_url sitio %}" class="sitio-btn sitio-btn-sec sitio-btn--wa" target="_blank" rel="noopener">{% t 'veh_consultar_whatsapp' %}</a>{% endif %}
+  {% if empresa.direccion %}<a href="https://www.google.com/maps/search/?api=1&amp;query={{ empresa.nombre|urlencode:'' }}%2C%20{{ empresa.direccion|urlencode:'' }}" class="sitio-btn sitio-btn-sec" target="_blank" rel="noopener">{% t 'con_mapa' %}</a>{% endif %}
+</div>

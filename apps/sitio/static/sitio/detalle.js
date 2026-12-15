@@ -16,10 +16,14 @@
   var btnPrev = document.getElementById('sitio-cal-prev');
   var btnNext = document.getElementById('sitio-cal-next');
 
-  var MESES = [
-    '', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-  ];
+  // Textos e idioma vienen de la página (data-* y <html lang>).
+  var idioma = document.documentElement.lang || 'es-DO';
+  var textos = box.dataset;
+
+  function nombreMes(mes) {
+    var nombre = new Intl.DateTimeFormat(idioma, { month: 'long' }).format(new Date(2024, mes - 1, 1));
+    return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  }
 
   var calAnio, calMes;
 
@@ -82,7 +86,7 @@
 
   function renderCalendario() {
     if (!calGrid) return;
-    calTitulo.textContent = MESES[calMes] + ' ' + calAnio;
+    calTitulo.textContent = nombreMes(calMes) + ' ' + calAnio;
 
     var seleccion = rangoSeleccionado(inpInicio.value, inpFin.value);
     var hoy = iso(new Date());
@@ -104,7 +108,7 @@
       if (fecha === hoy) clases.push('hoy');
       if (minDate && fecha < minDate) clases.push('pasado');
 
-      var titulo = bloqueado ? 'No disponible' : 'Disponible';
+      var titulo = bloqueado ? textos.ocupado : textos.libre;
       html += '<button type="button" class="' + clases.join(' ') + '" data-fecha="' + fecha + '" title="' + titulo + '"';
       if (bloqueado || (minDate && fecha < minDate)) html += ' disabled';
       html += '>' + dia + '</button>';
@@ -132,21 +136,22 @@
     renderCalendario();
 
     if (!di || !df) {
-      totalEl.textContent = 'Selecciona fechas en el calendario o en los campos.';
+      totalEl.textContent = textos.elige;
       btn.classList.add('sitio-btn--disabled');
       btn.href = '#';
       return;
     }
     if (!rangoValido(di, df)) {
-      totalEl.textContent = 'Hay días no disponibles en ese rango. Elige otras fechas.';
+      totalEl.textContent = textos.noValido;
       btn.classList.add('sitio-btn--disabled');
       btn.href = '#';
       return;
     }
     var dias = diasEntre(di, df);
     var tarifa = parseFloat(window.SITIO_TARIFA_DIA) || 0;
-    totalEl.textContent =
-      dias + ' día(s) · estimado USD$ ' + (dias * tarifa).toLocaleString('es-DO');
+    totalEl.textContent = textos.total
+      .replace('{n}', dias)
+      .replace('{total}', (dias * tarifa).toLocaleString(idioma));
     btn.classList.remove('sitio-btn--disabled');
     btn.href =
       reservarBase +

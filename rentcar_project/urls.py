@@ -3,15 +3,17 @@ from django.contrib.auth.decorators import login_not_required
 from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path, re_path
 from django.conf import settings
+from django.conf.urls.i18n import i18n_patterns
 from django.views.static import serve
 
 from apps.core import views as core_views
-from apps.sitio.sitemaps import SitioEstaticoSitemap, VehiculoSitemap
+from apps.sitio.sitemaps import PaginaSitemap, SitioEstaticoSitemap, VehiculoSitemap
 
 _panel = settings.PANEL_PATH.strip('/') + '/'
 
 sitemaps = {
     'static': SitioEstaticoSitemap,
+    'paginas': PaginaSitemap,
     'vehiculos': VehiculoSitemap,
 }
 
@@ -19,7 +21,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('sitemap.xml', login_not_required(sitemap), {'sitemaps': sitemaps}, name='sitemap'),
     path('', include('apps.cuentas.urls')),
-    path('', include('apps.sitio.urls')),
     path(_panel, include([
         path('', core_views.dashboard, name='dashboard'),
         path('buscar/', core_views.buscar_global, name='buscar_global'),
@@ -35,6 +36,12 @@ urlpatterns = [
         path('sitio/', include('apps.sitio.panel_urls')),
     ])),
 ]
+
+# Sitio público: español en la raíz y los demás idiomas con prefijo (/en/, /fr/...).
+urlpatterns += i18n_patterns(
+    path('', include('apps.sitio.urls')),
+    prefix_default_language=False,
+)
 
 urlpatterns += [
     re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),

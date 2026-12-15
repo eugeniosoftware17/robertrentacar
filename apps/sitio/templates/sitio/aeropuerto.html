@@ -1,0 +1,53 @@
+{% extends "sitio/base_public.html" %}
+{% load sitio_extras %}
+
+{% block title %}{% t 'aer_titulo' %} | {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t 'aer_titulo' %}{% endblock %}
+{% block structured_data %}<script type="application/ld+json">{{ datos_estructurados|safe }}</script>{% endblock %}
+
+{% block content %}
+<section class="sitio-section sitio-section--top">
+  <div class="sitio-container">
+    <h1>{% t 'aer_titulo' %}</h1>
+    <p class="sitio-lead">{% t 'aer_lead' %}</p>
+    <p class="sitio-text">{% t 'cerca_aeropuerto' %}</p>
+    <p class="sitio-hero-precio">{% t_ciudad 'home_precios' %}</p>
+    <div class="sitio-hero-actions">
+      <a href="{% url 'sitio:flota' %}" class="sitio-btn sitio-btn-prim">{% t 'home_ver_disponibles' %}</a>
+      {% if sitio.whatsapp_activo %}<a href="{% whatsapp_url sitio %}" class="sitio-btn sitio-btn-sec sitio-btn--wa" target="_blank" rel="noopener">{% t 'home_reservar_whatsapp' %}</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container sitio-santiago">
+    <div>
+      <h2>{% t 'aer_pasos_titulo' %}</h2>
+      <ol class="sitio-pasos">
+        <li>{% t 'aer_paso_1' %}</li>
+        <li>{% t_ciudad 'aer_paso_2' %}</li>
+        <li>{% t 'aer_paso_3' %}</li>
+        <li>{% t 'aer_paso_4' %}</li>
+      </ol>
+      <h2>{% t 'aer_otros_titulo' %}</h2>
+      <p class="sitio-text">{% t 'aer_otros' %}</p>
+    </div>
+    <div>
+      <h2>{% t 'faq_titulo' %}</h2>
+      {% include "sitio/partials/preguntas.html" %}
+      {% include "sitio/partials/contacto_datos.html" %}
+    </div>
+  </div>
+</section>
+
+<section class="sitio-section">
+  <div class="sitio-container">
+    <h2>{% t 'aer_vehiculos' %}</h2>
+    <div class="sitio-grid">
+      {% for v in vehiculos %}
+      {% include "sitio/partials/vehiculo_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -2,11 +2,14 @@ import random
 from datetime import date, timedelta
 
 from django.core.cache import cache
+from django.db.models import Min
 from django.utils import timezone
 
 from apps.mantenimiento.models import Mantenimiento
 from apps.reservas.models import Reserva
-from apps.vehiculos.models import Vehiculo
+from apps.vehiculos.models import CategoriaVehiculo, Vehiculo
+
+from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_transmision
 
 RESERVA_LIMITE_INTENTOS = 5
 RESERVA_LIMITE_VENTANA_SEGUNDOS = 15 * 60
@@ -63,6 +66,17 @@ def vehiculo_reservable(vehiculo):
     return True
 
 
+def precio_desde(vehiculos=None):
+    """Tarifa diaria más baja publicada, o None si no hay vehículos."""
+    qs = vehiculos_publicos() if vehiculos is None else vehiculos
+    return qs.aggregate(minimo=Min('tarifa_diaria'))['minimo']
+
+
+def tipos_publicos():
+    """Categorías que tienen al menos un vehículo publicado."""
+    return CategoriaVehiculo.activas().filter(pk__in=vehiculos_publicos().order_by().values('categoria'))
+
+
 def rotar_vehiculos(vehiculos):
     """Orden distinto en cada visita para que todos se vean; los que no tienen foto, al final."""
     vehiculos = list(vehiculos)
@@ -80,7 +94,7 @@ def vehiculos_portada(limite):
     return rotar_vehiculos(elegidos)
 
 
-def vehiculos_relacionados(vehiculo, por_grupo=3):
+def vehiculos_relacionados(vehiculo, por_grupo=3, idioma=IDIOMA_DEFECTO):
     """Otros vehículos agrupados por criterio (categoría, transmisión, etc.)."""
     base = vehiculos_publicos().exclude(pk=vehiculo.pk)
     vistos = set()
@@ -103,8 +117,8 @@ def vehiculos_relacionados(vehiculo, por_grupo=3):
                 'filtro_transmision': filtro_transmision,
             })
 
-    cat = vehiculo.categoria.nombre if vehiculo.categoria_id else ''
-    trans = vehiculo.get_transmision_display()
+    cat = texto_categoria(vehiculo.categoria, idioma)
+    trans = texto_transmision(vehiculo.transmision, idioma)
 
     tomar(
         base.filter(categoria=vehiculo.categoria, transmision=vehiculo.transmision),
@@ -114,17 +128,17 @@ def vehiculos_relacionados(vehiculo, por_grupo=3):
     )
     tomar(
         base.filter(categoria=vehiculo.categoria),
-        f'Más {cat}',
+        texto('rel_mas', idioma, categoria=cat),
         vehiculo.categoria.slug,
         '',
     )
     tomar(
         base.filter(transmision=vehiculo.transmision),
-        f'Transmisión {trans}',
+        texto('rel_transmision', idioma, transmision=trans),
         '',
         vehiculo.transmision,
     )
-    tomar(base, 'Otros en la flota', '', '')
+    tomar(base, texto('rel_otros', idioma), '', '')
     return grupos
 
 

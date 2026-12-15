@@ -1,7 +1,8 @@
 {% extends "sitio/base_public.html" %}
 {% load sitio_extras %}
 
-{% block title %}Reserva recibida — {{ empresa.nombre }}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block title %}{% t 'res_recibida' %} — {{ empresa.nombre }}{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
 
 {% block content %}

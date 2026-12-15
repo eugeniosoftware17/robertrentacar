@@ -6,7 +6,7 @@ from apps.clientes.models import Cliente
 from apps.reservas.models import Reserva
 from apps.vehiculos.models import Vehiculo
 
-from .i18n import IDIOMA_DEFECTO, texto
+from .i18n import IDIOMA_DEFECTO, idioma_actual, texto
 from .models import ConfiguracionSitio, PaginaInformativa
 from .services import tiene_conflicto_reserva, validar_anticipacion, vehiculo_reservable
 
@@ -65,7 +65,7 @@ class ReservaWebForm(forms.Form):
     def clean_vehiculo(self):
         vehiculo = self.cleaned_data.get('vehiculo') or self.vehiculo_fijo
         if not vehiculo or not vehiculo_reservable(vehiculo):
-            raise ValidationError('Este vehículo no está disponible para reserva en línea.')
+            raise ValidationError(texto('err_no_reservable', idioma_actual()))
         return vehiculo
 
     def clean(self):
@@ -76,21 +76,21 @@ class ReservaWebForm(forms.Form):
         licencia_vence = cleaned.get('licencia_vence')
 
         if fecha_inicio and fecha_fin and fecha_fin < fecha_inicio:
-            raise ValidationError({'fecha_fin': 'La fecha de fin debe ser posterior al inicio.'})
+            raise ValidationError({'fecha_fin': texto('err_fecha_fin', idioma_actual())})
 
         if fecha_inicio:
             ok, min_date = validar_anticipacion(fecha_inicio)
             if not ok:
                 raise ValidationError({
-                    'fecha_inicio': f'La reserva debe iniciar como mínimo el {min_date.strftime("%d/%m/%Y")}.',
+                    'fecha_inicio': texto('err_anticipacion', idioma_actual(), fecha=min_date.strftime('%d/%m/%Y')),
                 })
 
         if licencia_vence and licencia_vence < timezone.localdate():
-            raise ValidationError({'licencia_vence': 'La licencia está vencida.'})
+            raise ValidationError({'licencia_vence': texto('err_licencia', idioma_actual())})
 
         if vehiculo and fecha_inicio and fecha_fin:
             if tiene_conflicto_reserva(vehiculo, fecha_inicio, fecha_fin):
-                raise ValidationError('El vehículo no está disponible en esas fechas.')
+                raise ValidationError(texto('err_conflicto', idioma_actual()))
 
         return cleaned
 

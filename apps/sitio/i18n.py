@@ -1,18 +1,25 @@
-"""Traducciones del sitio público (ES/EN) sin depender de gettext.
+"""Traducciones del sitio público sin depender de gettext.
 
 Este servidor no tiene instaladas las herramientas de GNU gettext que
 Django usa normalmente para traducciones (`{% trans %}` + archivos
 .po/.mo), y muchos hostings compartidos tampoco las tienen. Por eso el
-sitio público usa este diccionario propio en vez del sistema estándar
-de Django: no depende de nada externo y funciona en cualquier servidor.
+sitio público usa estos diccionarios en vez del sistema estándar.
 
-El idioma se guarda en una cookie (no en el prefijo de la URL) para no
-romper las URLs ya indexadas por Google.
+El idioma sale de la dirección: español sin prefijo (así se conservan las
+URLs ya indexadas por Google) y los demás en /en/, /fr/, /pt/, /de/, /it/ y /ru/,
+para que los buscadores puedan indexar cada versión.
+
+Aquí están los textos es/en; los demás idiomas, en `traducciones.py` y `rasgos.py`.
 """
+from django.conf import settings
+from django.utils.translation import get_language
 
-IDIOMAS = [('es', 'Español'), ('en', 'English')]
+from .rasgos import TEXTOS_RASGOS
+from .traducciones import PRINCIPALES, RESTO
+
+IDIOMAS = settings.LANGUAGES
+CODIGOS = [codigo for codigo, _ in IDIOMAS]
 IDIOMA_DEFECTO = 'es'
-COOKIE_IDIOMA = 'idioma'
 
 TEXTOS = {
     # Navegación / estructura
@@ -25,7 +32,6 @@ TEXTOS = {
 
     # Títulos para buscadores
     'seo_home': {'es': 'Rent a car en {ciudad}', 'en': 'Car rental in {ciudad}'},
-    'seo_home_extra': {'es': 'Renta de carros', 'en': 'Rent a car'},
     'seo_flota': {'es': 'Renta de autos en {ciudad}', 'en': 'Vehicle rental in {ciudad}'},
     'seo_flota_extra': {'es': 'Nuestra flota', 'en': 'Our fleet'},
     'seo_vehiculo': {'es': 'Renta {vehiculo} en {ciudad}', 'en': 'Rent {vehiculo} in {ciudad}'},
@@ -56,7 +62,7 @@ TEXTOS = {
     'home_ver_vehiculos': {'es': 'Ver vehículos', 'en': 'View vehicles'},
     'home_vehiculo_disponible': {'es': 'vehículo disponible para renta', 'en': 'vehicle available for rent'},
     'home_vehiculos_disponibles': {'es': 'vehículos disponibles para renta', 'en': 'vehicles available for rent'},
-    'badge_24h': {'es': 'Atención 24 horas', 'en': '24-hour service'},
+    'badge_24h': {'es': 'Entregas coordinadas 24 horas', 'en': 'Deliveries arranged 24 hours'},
     'badge_aeropuertos': {'es': 'Entrega en todos los aeropuertos de RD', 'en': 'Delivery to all DR airports'},
     'badge_resenas': {'es': 'reseñas en Google', 'en': 'Google reviews'},
 
@@ -170,16 +176,23 @@ TEXTOS = {
 }
 
 
-def idioma_actual(request):
-    idioma = request.COOKIES.get(COOKIE_IDIOMA, IDIOMA_DEFECTO)
-    return idioma if idioma in ('es', 'en') else IDIOMA_DEFECTO
+for _clave, _valores in {**PRINCIPALES, **TEXTOS_RASGOS}.items():
+    TEXTOS[_clave] = dict(zip(CODIGOS, _valores, strict=True))
+for _clave, _valores in RESTO.items():
+    TEXTOS[_clave].update(zip(CODIGOS[2:], _valores, strict=True))
+
+
+def idioma_actual(request=None):
+    """Idioma de la dirección visitada (lo activa LocaleMiddleware)."""
+    idioma = (get_language() or IDIOMA_DEFECTO)[:2]
+    return idioma if idioma in CODIGOS else IDIOMA_DEFECTO
 
 
 def texto(clave, idioma, **kwargs):
     entrada = TEXTOS.get(clave)
     if not entrada:
         return clave
-    valor = entrada.get(idioma) or entrada.get('es', clave)
+    valor = entrada.get(idioma) or (idioma != IDIOMA_DEFECTO and entrada.get('en')) or entrada.get('es', clave)
     if kwargs:
         try:
             return valor.format(**kwargs)
@@ -197,6 +210,17 @@ def texto_categoria(valor_categoria, idioma):
     if nombre and (idioma == IDIOMA_DEFECTO or clave not in TEXTOS):
         return nombre
     return texto(clave, idioma)
+
+
+def texto_tipo(categoria, idioma):
+    """Nombre en plural para las páginas por tipo («jeepetas y SUV»)."""
+    clave = f'cats_{categoria.slug}'
+    return texto(clave, idioma) if clave in TEXTOS else categoria.nombre
+
+
+def texto_color(color, idioma):
+    clave = 'color_' + (color or '').strip().lower().replace('blanca', 'blanco').replace('negra', 'negro').replace('roja', 'rojo')
+    return texto(clave, idioma) if clave in TEXTOS else (color or '')
 
 
 # Palabras que usa la gente para cada tipo de vehículo (buscador de la flota).

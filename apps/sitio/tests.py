@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
+from django.utils.translation import activate
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -250,6 +251,8 @@ class ReservaWebRateLimitTests(TestCase):
 
 class IdiomaPublicoTests(TestCase):
     """El sitio publico debe poder verse en espanol (por defecto) o ingles."""
+    def tearDown(self):
+        activate('es')  # las páginas en otro idioma lo dejan activo
 
     def setUp(self):
         self.hoy = timezone.localdate()
@@ -269,11 +272,11 @@ class IdiomaPublicoTests(TestCase):
         self.assertContains(respuesta, 'Inicio')
         self.assertNotContains(respuesta, '>Home<')
 
-    def test_cambiar_idioma_pone_cookie_y_traduce_el_sitio(self):
+    def test_enlace_antiguo_de_idioma_lleva_a_la_version_traducida(self):
         respuesta = self.client.get(reverse('sitio:cambiar_idioma', args=['en']))
-        self.assertEqual(respuesta.cookies['idioma'].value, 'en')
+        self.assertRedirects(respuesta, '/en/', status_code=301)
 
-        respuesta = self.client.get(reverse('sitio:flota'))
+        respuesta = self.client.get('/en/flota/')
         self.assertContains(respuesta, 'Filter')
         self.assertContains(respuesta, 'Home')
 
@@ -282,16 +285,14 @@ class IdiomaPublicoTests(TestCase):
             slug='nosotros', titulo='Nosotros', titulo_en='About us',
             contenido='<p>Hola</p>', contenido_en='<p>Hello</p>',
         )
-        self.client.cookies['idioma'] = 'en'
-        respuesta = self.client.get(reverse('sitio:pagina', args=[pagina.slug]))
+        respuesta = self.client.get(f'/en/pagina/{pagina.slug}/')
         self.assertContains(respuesta, 'About us')
         self.assertContains(respuesta, 'Hello')
 
     def test_pagina_sin_texto_en_ingles_cae_a_espanol(self):
         pagina = PaginaInformativa.objects.create(
-            slug='contacto', titulo='Contacto', contenido='<p>Llamanos</p>',
+            slug='servicios', titulo='Contacto', contenido='<p>Llamanos</p>',
         )
-        self.client.cookies['idioma'] = 'en'
-        respuesta = self.client.get(reverse('sitio:pagina', args=[pagina.slug]))
+        respuesta = self.client.get(f'/en/pagina/{pagina.slug}/')
         self.assertContains(respuesta, 'Contacto')
         self.assertContains(respuesta, 'Llamanos')

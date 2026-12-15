@@ -30,7 +30,7 @@
   }
 
   function formatoMoneda(numero) {
-    return numero.toLocaleString('es-DO', { maximumFractionDigits: 0 });
+    return numero.toLocaleString(document.documentElement.lang || 'es-DO', { maximumFractionDigits: 0 });
   }
 
   function actualizarTotal() {

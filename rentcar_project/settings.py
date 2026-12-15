@@ -44,6 +44,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -103,6 +104,16 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = 'es'
+# Idiomas del sitio público: español sin prefijo y los demás en /en/, /fr/...
+LANGUAGES = [
+    ('es', 'Español'),
+    ('en', 'English'),
+    ('fr', 'Français'),
+    ('pt', 'Português'),
+    ('de', 'Deutsch'),
+    ('it', 'Italiano'),
+    ('ru', 'Русский'),
+]
 TIME_ZONE = 'America/Santo_Domingo'
 USE_I18N = True
 USE_TZ = True

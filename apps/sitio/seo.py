@@ -1,29 +1,105 @@
 import json
 import textwrap
 
-from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_transmision
+from .i18n import IDIOMA_DEFECTO, IDIOMAS, idioma_actual, texto, texto_categoria, texto_transmision
+from .rasgos import uso_y_rasgos
 
 
-def meta_descripcion_home(empresa, sitio, idioma=IDIOMA_DEFECTO):
-    if idioma == 'en' and sitio.meta_descripcion_en:
-        return sitio.meta_descripcion_en
-    if sitio.meta_descripcion:
-        return sitio.meta_descripcion
-    ciudad = empresa.ciudad or ''
-    if idioma == 'en':
-        partes = [
-            f'Car rental in {ciudad}.' if ciudad else f'Car rental at {empresa.nombre}.',
-            sitio.home_subtitulo_en or sitio.home_subtitulo or 'SUVs, sedans, pickups and more.',
-            'Book online with real availability.',
-        ]
-    else:
-        partes = [
-            f'Rent a car en {ciudad}.' if ciudad else f'Renta de vehículos en {empresa.nombre}.',
-            sitio.home_subtitulo or 'SUV, sedán, pick-up y más.',
-            'Reserva online con disponibilidad real.',
-        ]
-    texto_final = ' '.join(p for p in partes if p)
-    return texto_final[:160]
+def versiones_idioma(request):
+    """La misma página en cada idioma, para el selector y las etiquetas hreflang."""
+    actual = idioma_actual(request)
+    ruta = request.path
+    if actual != IDIOMA_DEFECTO and ruta.startswith(f'/{actual}/'):
+        ruta = ruta[len(actual) + 1:]
+    return [
+        {
+            'codigo': codigo,
+            'nombre': nombre,
+            'ruta': ruta if codigo == IDIOMA_DEFECTO else f'/{codigo}{ruta}',
+            'activo': codigo == actual,
+        }
+        for codigo, nombre in IDIOMAS
+    ]
+
+
+def _ciudad(empresa, idioma):
+    return empresa.ciudad or texto('seo_ciudad_defecto', idioma)
+
+
+def cortar(descripcion):
+    """Máximo de 160 caracteres sin partir una palabra."""
+    return textwrap.shorten(descripcion, width=160, placeholder='…')
+
+
+def _json_ld(datos):
+    # Evita que un texto del panel pueda cerrar la etiqueta <script>.
+    return json.dumps(datos, ensure_ascii=False).replace('<', '\\u003c')
+
+
+def descripcion_vehiculo(vehiculo, empresa, idioma=IDIOMA_DEFECTO):
+    """Descripción del panel en es/en; en los demás idiomas se arma con sus datos."""
+    if idioma == IDIOMA_DEFECTO:
+        return vehiculo.descripcion_web.strip()
+    if idioma == 'en' and vehiculo.descripcion_web_en.strip():
+        return vehiculo.descripcion_web_en.strip()
+    uso, _ = uso_y_rasgos(vehiculo)
+    partes = [texto(
+        'veh_descripcion_auto', idioma,
+        vehiculo=vehiculo.nombre_corto,
+        categoria=texto_categoria(vehiculo.categoria, idioma),
+        transmision=texto_transmision(vehiculo.transmision, idioma),
+        ciudad=_ciudad(empresa, idioma),
+        precio=f'{vehiculo.tarifa_diaria:,.0f}',
+    )]
+    if uso:
+        partes.append(texto(f'uso_{uso}', idioma))
+    return ' '.join(partes)
+
+
+def meta_descripcion_home(empresa, sitio, idioma=IDIOMA_DEFECTO, precio=None):
+    del_panel = {'es': sitio.meta_descripcion, 'en': sitio.meta_descripcion_en}.get(idioma)
+    if del_panel:
+        return del_panel
+    if precio is None:
+        return texto('home_lead_defecto', idioma)
+    return cortar(texto('meta_home', idioma, ciudad=_ciudad(empresa, idioma), precio=f'{precio:,.0f}'))
+
+
+def datos_estructurados_empresa(empresa, sitio, request, descripcion, precio=None):
+    """JSON-LD del negocio: le dice a los buscadores dónde está y qué zona atiende."""
+    raiz = f'{request.scheme}://{request.get_host()}/'
+    datos = {
+        '@context': 'https://schema.org',
+        '@type': 'AutoRental',
+        '@id': f'{raiz}#empresa',
+        'name': empresa.nombre,
+        'description': descripcion,
+        'url': raiz,
+        'address': {
+            '@type': 'PostalAddress',
+            'streetAddress': empresa.direccion,
+            'addressLocality': empresa.ciudad,
+            'addressCountry': 'DO',
+        },
+        'areaServed': [
+            {'@type': 'City', 'name': empresa.ciudad or 'Santiago de los Caballeros'},
+            {'@type': 'Airport', 'name': 'Aeropuerto Internacional del Cibao', 'iataCode': 'STI'},
+            {'@type': 'Country', 'name': 'República Dominicana'},
+        ],
+    }
+    if empresa.telefono:
+        datos['telephone'] = empresa.telefono
+    if sitio.tiene_logo:
+        datos['image'] = datos['logo'] = request.build_absolute_uri(sitio.logo.url)
+    if precio is not None:
+        datos['priceRange'] = f'Desde USD$ {precio:,.0f} por día'
+    redes = [
+        getattr(sitio, red) for red in ('instagram', 'facebook', 'tiktok', 'youtube', 'twitter')
+        if getattr(sitio, f'mostrar_{red}', False) and getattr(sitio, red, '')
+    ]
+    if redes:
+        datos['sameAs'] = redes
+    return _json_ld(datos)
 
 
 def datos_estructurados_vehiculo(vehiculo, descripcion, request):
@@ -47,42 +123,25 @@ def datos_estructurados_vehiculo(vehiculo, descripcion, request):
     imagenes = [request.build_absolute_uri(foto.url) for foto in vehiculo.fotos_para_web()]
     if imagenes:
         datos['image'] = imagenes
-    # Evita que un texto del panel pueda cerrar la etiqueta <script>.
-    return json.dumps(datos, ensure_ascii=False).replace('<', '\\u003c')
+    return _json_ld(datos)
 
 
 def meta_descripcion_vehiculo(vehiculo, empresa, idioma=IDIOMA_DEFECTO):
-    categoria = texto_categoria(vehiculo.categoria, idioma)
-    transmision = texto_transmision(vehiculo.transmision, idioma)
-    if idioma == 'en':
-        lugar = f'in {empresa.ciudad}' if empresa.ciudad else f'at {empresa.nombre}'
-        base = (
-            f'Rent {vehiculo.nombre_corto} from USD$ {vehiculo.tarifa_diaria:,.0f}/day '
-            f'{lugar}. {categoria}, {transmision}. Book online.'
-        )
-        extra = (vehiculo.descripcion_web_en or vehiculo.descripcion_web or '').strip()
+    base = texto(
+        'meta_vehiculo', idioma,
+        vehiculo=vehiculo.nombre_corto,
+        precio=f'{vehiculo.tarifa_diaria:,.0f}',
+        ciudad=_ciudad(empresa, idioma),
+        categoria=texto_categoria(vehiculo.categoria, idioma),
+        transmision=texto_transmision(vehiculo.transmision, idioma),
+    )
+    if idioma in ('es', 'en'):
+        extra = descripcion_vehiculo(vehiculo, empresa, idioma)
     else:
-        lugar = f'en {empresa.ciudad}' if empresa.ciudad else f'en {empresa.nombre}'
-        base = (
-            f'Renta {vehiculo.nombre_corto} desde USD$ {vehiculo.tarifa_diaria:,.0f}/día '
-            f'{lugar}. {categoria}, {transmision}. Reserva en línea.'
-        )
-        extra = (vehiculo.descripcion_web or '').strip()
-    if extra:
-        base = f'{base} {extra}'
-    # Corta en una palabra completa.
-    return textwrap.shorten(base, width=160, placeholder='…')
+        uso, _ = uso_y_rasgos(vehiculo)
+        extra = texto(f'uso_{uso}', idioma) if uso else ''
+    return cortar(f'{base} {extra}')
 
 
 def meta_descripcion_flota(empresa, idioma=IDIOMA_DEFECTO):
-    if idioma == 'en':
-        ciudad = f' in {empresa.ciudad}' if empresa.ciudad else ''
-        return (
-            f'Full fleet at {empresa.nombre}: daily car rental{ciudad}. '
-            f'Filter by category, transmission and dates. Book online.'
-        )[:160]
-    ciudad = f' en {empresa.ciudad}' if empresa.ciudad else ''
-    return (
-        f'Flota completa de {empresa.nombre}: renta de carros por día{ciudad}. '
-        f'Filtra por categoría, transmisión y fechas. Reserva online.'
-    )[:160]
+    return cortar(texto('meta_flota', idioma, empresa=empresa.nombre, ciudad=_ciudad(empresa, idioma)))

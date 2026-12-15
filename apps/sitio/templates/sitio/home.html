@@ -1,32 +1,14 @@
 {% extends "sitio/base_public.html" %}
 {% load static sitio_extras imagenes %}
 
-{% block title %}{% t_ciudad 'seo_home' %} — {% t 'seo_home_extra' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t_ciudad 'seo_home' %}{% if empresa.ciudad %}, {% t 'seo_ciudad_defecto' %}{% endif %} | {{ empresa.nombre }}{% endblock %}
 {% block og_title %}{% t_ciudad 'seo_home' %} — {{ empresa.nombre }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}
 {% block robots %}{% if es_vista_previa %}noindex, nofollow{% else %}index, follow{% endif %}{% endblock %}
 
 {% block structured_data %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "AutoRental",
-  "name": "{{ empresa.nombre|escapejs }}",
-  "url": "{{ request.scheme }}://{{ request.get_host }}{{ request.path }}",
-  {% if empresa.telefono %}"telephone": "{{ empresa.telefono|escapejs }}",{% endif %}
-  {% if empresa.direccion or empresa.ciudad %}"address": {
-    "@type": "PostalAddress",
-    {% if empresa.direccion %}"streetAddress": "{{ empresa.direccion|escapejs }}",{% endif %}
-    {% if empresa.ciudad %}"addressLocality": "{{ empresa.ciudad|escapejs }}",{% endif %}
-    "addressRegion": "{{ empresa.ciudad|default:'República Dominicana'|escapejs }}",
-    "addressCountry": "DO"
-  },{% endif %}
-  "priceRange": "USD$",
-  {% if sitio.servicio_24h %}"openingHours": "Mo-Su 00:00-23:59",{% endif %}
-  "areaServed": "{{ empresa.ciudad|default:'República Dominicana'|escapejs }}"
-}
-</script>
+<script type="application/ld+json">{{ datos_estructurados|safe }}</script>
 {% endblock %}
 
 {% block content %}
@@ -42,10 +24,10 @@
     <h2>{% t 'home_elige_categoria' %}</h2>
     <p class="sitio-lead sitio-lead--sm">{% t 'home_elige_categoria_sub' %}</p>
     <div class="sitio-cat-grid">
-      {% for cat in categorias_flota %}
-      <a href="{% url 'sitio:flota' %}?categoria={{ cat.slug }}" class="sitio-cat-card">
-        <span class="sitio-cat-nombre">{{ cat.nombre }}</span>
-        <span class="sitio-cat-link">{% t 'home_ver' %} {{ cat.nombre }} →</span>
+      {% for cat in menu_tipos %}
+      <a href="{% url 'sitio:tipo' cat.slug %}" class="sitio-cat-card">
+        <span class="sitio-cat-nombre">{% t_categoria cat %}</span>
+        <span class="sitio-cat-link">{% t 'home_ver' %} {% t_tipo cat %} →</span>
       </a>
       {% endfor %}
     </div>
@@ -69,7 +51,7 @@
         <a href="{{ v.get_absolute_url }}">
           {% with fotos=v.fotos_para_web %}
           {% if fotos %}
-          <img src="{{ fotos.0|imagen:'mediana' }}" alt="Renta {{ v.nombre_corto }} — {{ empresa.nombre }}" class="sitio-card-img" loading="lazy" />
+          <img src="{{ fotos.0|imagen:'mediana' }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=v.nombre_corto %}" class="sitio-card-img" loading="lazy" />
           {% else %}
           <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
           {% endif %}
@@ -87,6 +69,24 @@
         </a>
       </article>
       {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if precio_desde %}
+<section class="sitio-section">
+  <div class="sitio-container sitio-santiago">
+    <div>
+      <h2>{% t 'sec_titulo' %}</h2>
+      <p class="sitio-text">{% t 'cerca_aeropuerto' %}</p>
+      <p class="sitio-text">{% t 'sec_p1' %}</p>
+      <p class="sitio-text">{% t 'sec_p2' %}</p>
+      <a href="{% url 'sitio:aeropuerto' %}" class="sitio-btn sitio-btn-sec sitio-btn--sm">{% t 'sec_enlace_aeropuerto' %} →</a>
+    </div>
+    <div>
+      <h2>{% t 'faq_titulo' %}</h2>
+      {% include "sitio/partials/preguntas.html" %}
     </div>
   </div>
 </section>

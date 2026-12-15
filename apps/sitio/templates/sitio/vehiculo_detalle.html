@@ -32,7 +32,7 @@
         {% if fotos %}
         <div class="sitio-galeria">
           <div class="sitio-galeria-main">
-            <img id="galeriaMain" src="{{ fotos.0.url }}" alt="{{ vehiculo.nombre_corto }}" />
+            <img id="galeriaMain" src="{{ fotos.0.url }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=vehiculo.nombre_corto %}" />
           </div>
           {% if fotos|length > 1 %}
           <div class="sitio-galeria-thumbs">
@@ -54,13 +54,19 @@
           <p class="sitio-detalle-ref">Ref. VEH-{{ vehiculo.pk|stringformat:"04d" }}</p>
         </header>
 
-        {% campo vehiculo 'descripcion_web' as descripcion %}
-        {% if descripcion %}
+        {% descripcion_web vehiculo as descripcion %}
+        {% rasgos_vehiculo vehiculo as rasgos %}
         <div class="sitio-bloque sitio-bloque--descripcion">
           <h2 class="sitio-bloque-titulo">{% t 'veh_descripcion' %}</h2>
-          <p class="sitio-text sitio-text--bloque">{{ descripcion }}</p>
+          {% if descripcion %}<p class="sitio-text sitio-text--bloque">{{ descripcion }}</p>{% endif %}
+          {% if rasgos %}
+          <h3 class="sitio-bloque-subtitulo">{% t 'veh_rasgos_titulo' %}</h3>
+          <ul class="sitio-rasgos">
+            {% for r in rasgos %}<li>{{ r }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+          <p class="sitio-text sitio-text--bloque">📍 {% t 'veh_retiro' %}</p>
         </div>
-        {% endif %}
 
         <div class="sitio-ficha sitio-ficha--desktop">
           <div class="sitio-ficha-head">
@@ -75,7 +81,7 @@
               <tr><th scope="row">{% t 'veh_codigo' %}</th><td>VEH-{{ vehiculo.pk|stringformat:"04d" }}</td></tr>
               <tr><th scope="row">{% t 'veh_categoria' %}</th><td>{% t_categoria vehiculo.categoria %}</td></tr>
               <tr><th scope="row">{% t 'veh_transmision' %}</th><td>{% t_transmision vehiculo.transmision %}</td></tr>
-              <tr><th scope="row">{% t 'veh_color' %}</th><td>{{ vehiculo.color|default:"—" }}</td></tr>
+              <tr><th scope="row">{% t 'veh_color' %}</th><td>{% if vehiculo.color %}{% t_color vehiculo.color %}{% else %}—{% endif %}</td></tr>
               <tr><th scope="row">{% t 'veh_kilometraje' %}</th><td>{{ vehiculo.kilometraje|floatformat:0 }} km</td></tr>
               <tr><th scope="row">{% t 'veh_estado' %}</th><td><span class="sitio-ficha-estado">{% t 'veh_disponible' %}</span></td></tr>
               <tr class="sitio-ficha-sep"><th scope="row">{% t 'veh_tarifa_diaria' %}</th><td>USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }}</td></tr>
@@ -94,7 +100,7 @@
               <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_anio' %}</span><span class="sitio-ficha-item-valor">{{ vehiculo.anio }}</span></div>
               <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_categoria' %}</span><span class="sitio-ficha-item-valor">{% t_categoria vehiculo.categoria %}</span></div>
               <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_transmision' %}</span><span class="sitio-ficha-item-valor">{% t_transmision vehiculo.transmision %}</span></div>
-              <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_color' %}</span><span class="sitio-ficha-item-valor">{{ vehiculo.color|default:"—" }}</span></div>
+              <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_color' %}</span><span class="sitio-ficha-item-valor">{% if vehiculo.color %}{% t_color vehiculo.color %}{% else %}—{% endif %}</span></div>
               <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_kilometraje' %}</span><span class="sitio-ficha-item-valor">{{ vehiculo.kilometraje|floatformat:0 }} km</span></div>
               <div class="sitio-ficha-item"><span class="sitio-ficha-item-label">{% t 'veh_estado' %}</span><span class="sitio-ficha-item-valor sitio-ficha-estado">{% t 'veh_disponible' %}</span></div>
             </div>
@@ -107,7 +113,7 @@
             <ul class="sitio-lista-info">
               <li>{% t 'veh_condicion_anticipacion' h=sitio.anticipacion_horas %}</li>
               <li>{% if sitio.reserva_auto_confirmar %}{% t 'veh_condicion_confirmacion_auto' %}{% else %}{% t 'veh_condicion_confirmacion_manual' %}{% endif %}</li>
-              {% if sitio.horario %}<li>{% t 'veh_condicion_horario' %}: {{ sitio.horario }}</li>{% endif %}
+              {% if sitio.horario %}<li>{% t 'veh_condicion_horario' %}: {% horario sitio %}</li>{% endif %}
               <li>{% t 'veh_condicion_documentos' %}</li>
             </ul>
           </div>
@@ -129,7 +135,7 @@
               <ul class="sitio-lista-info">
                 <li>{% t 'veh_condicion_anticipacion' h=sitio.anticipacion_horas %}</li>
                 <li>{% if sitio.reserva_auto_confirmar %}{% t 'veh_condicion_confirmacion_auto' %}{% else %}{% t 'veh_condicion_confirmacion_manual' %}{% endif %}</li>
-                {% if sitio.horario %}<li>{% t 'veh_condicion_horario' %}: {{ sitio.horario }}</li>{% endif %}
+                {% if sitio.horario %}<li>{% t 'veh_condicion_horario' %}: {% horario sitio %}</li>{% endif %}
                 <li>{% t 'veh_condicion_documentos' %}</li>
               </ul>
             </div>
@@ -175,53 +181,58 @@
             </header>
 
             <div class="sitio-precio-box">
-              <span class="sitio-precio-box-label">Tarifa diaria</span>
-              <p class="sitio-precio sitio-precio--lg">USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }} <span>/ día</span></p>
-              <p class="sitio-precio-extra">7 días ≈ USD$ {{ tarifa_semanal|floatformat:0 }} · 30 días ≈ USD$ {{ tarifa_mensual|floatformat:0 }}</p>
+              <span class="sitio-precio-box-label">{% t 'veh_tarifa_diaria' %}</span>
+              <p class="sitio-precio sitio-precio--lg">USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }} <span>{% t 'veh_dia' %}</span></p>
+              <p class="sitio-precio-extra">{% t 'veh_estimados' semana=tarifa_semanal|floatformat:0 mes=tarifa_mensual|floatformat:0 %}</p>
             </div>
 
             <div class="sitio-calendario-box sitio-calendario-box--compact" id="calendarioReserva"
                  data-ocupadas="{{ ocupadas_json }}"
                  data-mantenimiento="{{ mantenimiento_json }}"
                  data-min="{{ fecha_min }}"
+                 data-elige="{% t 'cal_elige' %}"
+                 data-no-valido="{% t 'cal_no_valido' %}"
+                 data-total="{% t 'cal_total' %}"
+                 data-libre="{% t 'cal_libre' %}"
+                 data-ocupado="{% t 'cal_ocupado' %}"
                  data-reservar-url="{% url 'sitio:reservar' vehiculo.slug %}">
-              <h2 class="sitio-cal-titulo-box">Reservar fechas</h2>
-              <p class="sitio-hint sitio-hint--compact">Clic en calendario · <strong class="sitio-ocupado-label">rojo</strong> = ocupado</p>
+              <h2 class="sitio-cal-titulo-box">{% t 'cal_titulo' %}</h2>
+              <p class="sitio-hint sitio-hint--compact">{% t 'cal_ayuda' %}</p>
 
               <div class="sitio-cal-head">
-                <button type="button" class="sitio-cal-nav" id="sitio-cal-prev" title="Mes anterior">‹</button>
+                <button type="button" class="sitio-cal-nav" id="sitio-cal-prev" title="{% t 'cal_anterior' %}">‹</button>
                 <div class="sitio-cal-titulo" id="sitio-cal-titulo"></div>
-                <button type="button" class="sitio-cal-nav" id="sitio-cal-next" title="Mes siguiente">›</button>
+                <button type="button" class="sitio-cal-nav" id="sitio-cal-next" title="{% t 'cal_siguiente' %}">›</button>
               </div>
               <div class="sitio-cal-dias-head">
-                <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+                {% t 'cal_dias' as dias_semana %}{% for d in dias_semana.split %}<span>{{ d }}</span>{% endfor %}
               </div>
               <div class="sitio-cal-grid" id="sitio-cal-grid"></div>
               <div class="sitio-cal-leyenda sitio-cal-leyenda--compact">
-                <span><i class="sc-dot libre"></i> Libre</span>
-                <span><i class="sc-dot ocupado"></i> Ocupado</span>
-                <span><i class="sc-dot seleccion"></i> Selección</span>
+                <span><i class="sc-dot libre"></i> {% t 'cal_libre' %}</span>
+                <span><i class="sc-dot ocupado"></i> {% t 'cal_ocupado' %}</span>
+                <span><i class="sc-dot seleccion"></i> {% t 'cal_seleccion' %}</span>
               </div>
 
               <div class="sitio-fechas-row sitio-fechas-row--compact">
-                <label>Inicio <input type="date" id="fechaInicio" class="sitio-input sitio-input--compact" min="{{ fecha_min }}" /></label>
-                <label>Fin <input type="date" id="fechaFin" class="sitio-input sitio-input--compact" min="{{ fecha_min }}" /></label>
+                <label>{% t 'cal_inicio' %} <input type="date" id="fechaInicio" class="sitio-input sitio-input--compact" min="{{ fecha_min }}" /></label>
+                <label>{% t 'cal_fin' %} <input type="date" id="fechaFin" class="sitio-input sitio-input--compact" min="{{ fecha_min }}" /></label>
               </div>
               <p id="totalEstimado" class="sitio-total-estimado"></p>
-              <a href="#" id="btnReservar" class="sitio-btn sitio-btn-prim sitio-btn--disabled sitio-btn--block">Reservar ahora</a>
+              <a href="#" id="btnReservar" class="sitio-btn sitio-btn-prim sitio-btn--disabled sitio-btn--block">{% t 'veh_reservar' %}</a>
             </div>
 
-            <p class="sitio-reserva-nota">Al reservar, {{ empresa.nombre }} te contactará para confirmar.</p>
+            <p class="sitio-reserva-nota">{% t_ciudad 'veh_nota_reserva' %}</p>
           </div>
 
           {% if relacionados %}
           <aside class="sitio-relacionados sitio-relacionados--desktop">
-            <h2 class="sitio-relacionados-titulo">También te puede interesar</h2>
+            <h2 class="sitio-relacionados-titulo">{% t 'flota_recomendados' %}</h2>
             {% for grupo in relacionados %}
             <div class="sitio-relacionados-grupo">
               <div class="sitio-relacionados-head">
                 <h3>{{ grupo.titulo }}</h3>
-                <a href="{% url 'sitio:flota' %}{% if grupo.filtro_categoria %}?categoria={{ grupo.filtro_categoria }}{% if grupo.filtro_transmision %}&amp;transmision={{ grupo.filtro_transmision }}{% endif %}{% elif grupo.filtro_transmision %}?transmision={{ grupo.filtro_transmision }}{% endif %}" class="sitio-relacionados-ver">Ver más</a>
+                <a href="{% url 'sitio:flota' %}{% if grupo.filtro_categoria %}?categoria={{ grupo.filtro_categoria }}{% if grupo.filtro_transmision %}&amp;transmision={{ grupo.filtro_transmision }}{% endif %}{% elif grupo.filtro_transmision %}?transmision={{ grupo.filtro_transmision }}{% endif %}" class="sitio-relacionados-ver">{% t 'veh_ver_mas' %}</a>
               </div>
               <div class="sitio-relacionados-lista">
                 {% for v in grupo.vehiculos %}
@@ -233,7 +244,7 @@
           </aside>
 
           <aside class="sitio-relacionados sitio-relacionados--movil">
-            <h2 class="sitio-relacionados-titulo">También te puede interesar</h2>
+            <h2 class="sitio-relacionados-titulo">{% t 'flota_recomendados' %}</h2>
             <div class="sitio-relacionados-carrusel">
               {% for grupo in relacionados %}
               {% for v in grupo.vehiculos %}
@@ -252,7 +263,7 @@
 
 {% block extra_js %}
 <script>
-  window.SITIO_TARIFA_DIA = {{ vehiculo.tarifa_diaria }};
+  window.SITIO_TARIFA_DIA = {{ vehiculo.tarifa_diaria|stringformat:'.2f' }};
 </script>
 <script src="{% static 'sitio/detalle.js' %}"></script>
 {% endblock %}

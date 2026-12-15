@@ -5,11 +5,13 @@ from decimal import Decimal
 
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.utils.translation import activate
 
 from apps.configuracion.models import ConfiguracionEmpresa
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
-from .models import ConfiguracionSitio
+from .i18n import TEXTOS
+from .models import ConfiguracionSitio, PaginaInformativa
 from .tests import crear_vehiculo
 
 
@@ -83,7 +85,7 @@ class MetadatosTests(TestCase):
         self.assertTrue(meta.endswith('comodidad…'))
 
     def test_titulos_con_lo_que_busca_la_gente(self):
-        self.assertIn('<title>Rent a car en Santiago — Renta de carros', self.html('/'))
+        self.assertIn('<title>Rent a car en Santiago, República Dominicana', self.html('/'))
         self.assertIn('<title>Renta de autos en Santiago', self.html('/flota/'))
 
 
@@ -159,6 +161,9 @@ class RecomendacionesTests(TestCase):
 
 
 class CompartirTests(TestCase):
+    def tearDown(self):
+        activate('es')  # las páginas en otro idioma lo dejan activo
+
     def test_enlaces_llevan_la_direccion_y_el_mensaje_codificados(self):
         v = crear_vehiculo(marca='Kia & Co', modelo='Río', tarifa_diaria=Decimal('40.00'))
         html = self.client.get(v.get_absolute_url()).content.decode()
@@ -169,8 +174,7 @@ class CompartirTests(TestCase):
 
     def test_en_ingles(self):
         v = crear_vehiculo()
-        self.client.cookies['idioma'] = 'en'
-        self.assertContains(self.client.get(v.get_absolute_url()), 'Copy link')
+        self.assertContains(self.client.get('/en' + v.get_absolute_url()), 'Copy link')
 
 
 class RotacionTests(TestCase):
@@ -199,3 +203,90 @@ class RotacionTests(TestCase):
             vistos |= set(orden)
         self.assertEqual(len(vistos), 10)
         self.assertNotIn(self.sin_foto.pk, vistos)
+
+
+class IdiomasTests(TestCase):
+    def tearDown(self):
+        activate('es')  # las páginas en otro idioma lo dejan activo
+
+    OTROS = ('en', 'fr', 'pt', 'de', 'it', 'ru')
+
+    def setUp(self):
+        self.categoria, _ = CategoriaVehiculo.objects.get_or_create(slug='suv', defaults={'nombre': 'SUV'})
+        self.v = crear_vehiculo(categoria=self.categoria, color='BLANCA', descripcion_web='Texto en español')
+        self.rutas = [
+            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/',
+            f'/flota/{self.v.slug}/', f'/reservar/{self.v.slug}/',
+        ]
+
+    def test_todos_los_textos_estan_en_los_7_idiomas_con_los_mismos_datos(self):
+        for clave, textos in TEXTOS.items():
+            if clave == 'nav_ir_panel':
+                continue
+            self.assertEqual(set(textos), {'es', *self.OTROS}, clave)
+            datos = {idioma: sorted(re.findall(r'{\w+}', t)) for idioma, t in textos.items()}
+            for idioma in self.OTROS:
+                self.assertEqual(datos[idioma], datos['es'], (clave, idioma))
+
+    def test_cada_pagina_abre_en_cada_idioma_sin_mezclar_enlaces(self):
+        for idioma in self.OTROS:
+            for ruta in self.rutas:
+                r = self.client.get(f'/{idioma}{ruta}')
+                self.assertEqual(r.status_code, 200, (idioma, ruta))
+                html = r.content.decode()
+                self.assertIn(f'<html lang="{idioma}">', html)
+                self.assertNotRegex(html, r'{\w+}(?!")[^"]*</(?:p|h1|h2|title)>')
+                principal = re.search(r'(?s)<main.*</main>', html)[0]
+                for enlace in re.findall(r'href="(/[^"]*)"', principal):
+                    self.assertTrue(enlace.startswith(f'/{idioma}/'), (idioma, ruta, enlace))
+
+    def test_hreflang_enlaza_todas_las_versiones(self):
+        for ruta in ('/flota/', '/fr/flota/'):
+            html = self.client.get(ruta).content.decode()
+            versiones = dict(re.findall(r'hreflang="([\w-]+)" href="http://testserver([^"]+)"', html))
+            self.assertEqual(versiones, {
+                'es': '/flota/', 'x-default': '/flota/', **{i: f'/{i}/flota/' for i in self.OTROS},
+            })
+            self.assertIn(f'rel="canonical" href="http://testserver{ruta}"', html)
+
+    def test_descripcion_y_color_en_el_idioma(self):
+        html = self.client.get(f'/fr/flota/{self.v.slug}/').content.decode()
+        self.assertNotIn('Texto en español', html)
+        self.assertIn('Disponible à la location', html)
+        self.assertIn('Blanc<', html)
+
+    def test_el_panel_no_tiene_prefijo_de_idioma(self):
+        self.assertEqual(self.client.get('/en/dv-rc-ops/').status_code, 404)
+
+    def test_filtro_de_categoria_apunta_a_su_pagina(self):
+        html = self.client.get('/flota/?categoria=suv').content.decode()
+        self.assertIn('rel="canonical" href="http://testserver/renta/suv/"', html)
+        self.assertNotIn('hreflang="x-default"', html)
+
+    def test_tipo_sin_vehiculos_lleva_a_la_flota(self):
+        self.assertRedirects(self.client.get('/fr/renta/van/'), '/fr/flota/')
+
+    def test_sitemap_incluye_las_traducciones(self):
+        xml = self.client.get('/sitemap.xml').content.decode()
+        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', f'/flota/{self.v.slug}/'):
+            for prefijo in ('', *(f'/{i}' for i in self.OTROS)):
+                self.assertIn(f'{prefijo}{ruta}</loc>', xml)
+
+    def test_errores_de_reserva_traducidos(self):
+        r = self.client.post(f'/de/reservar/{self.v.slug}/', {
+            'vehiculo': self.v.pk, 'fecha_inicio': '2099-01-10', 'fecha_fin': '2099-01-05',
+        })
+        self.assertContains(r, 'Das Enddatum muss nach dem Beginn liegen.')
+
+    def test_datos_del_negocio(self):
+        ConfiguracionEmpresa.objects.update_or_create(pk=ConfiguracionEmpresa.obtener().pk, defaults={'ciudad': 'Santiago'})
+        html = self.client.get('/').content.decode()
+        datos = json.loads(re.search(r'ld\+json">(.*?)</script>', html)[1])
+        self.assertEqual(datos['@type'], 'AutoRental')
+        self.assertIn('STI', [a.get('iataCode') for a in datos['areaServed']])
+
+    def test_contacto_traducido(self):
+        PaginaInformativa.objects.create(slug='contacto', titulo='Contacto', contenido='<p>Texto panel</p>')
+        r = self.client.get('/ru/pagina/contacto/')
+        self.assertContains(r, '<h1>Контакты</h1>')
+        self.assertNotContains(r, 'Texto panel')

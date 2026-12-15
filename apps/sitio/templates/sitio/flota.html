@@ -1,24 +1,25 @@
 {% extends "sitio/base_public.html" %}
 {% load sitio_extras imagenes %}
 
-{% block title %}{% t_ciudad 'seo_flota' %} — {% t 'seo_flota_extra' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% if tipo_actual %}{{ tipo_titulo }}{% else %}{% t_ciudad 'seo_flota' %} — {% t 'seo_flota_extra' %}{% endif %} | {{ empresa.nombre }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
-{% block og_title %}{% t 'nav_vehiculos' %} — {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% if tipo_actual %}{{ tipo_titulo }}{% else %}{% t 'nav_vehiculos' %}{% endif %} — {{ empresa.nombre }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}
 
 {% block content %}
 <section class="sitio-section sitio-section--top">
   <div class="sitio-container">
-    <h1>{% t 'flota_titulo' %}</h1>
-    <p class="sitio-lead">{% t 'flota_lead' %}</p>
+    <h1>{% if tipo_actual %}{{ tipo_titulo }}{% else %}{% t 'flota_titulo' %}{% endif %}</h1>
+    <p class="sitio-lead">{% if tipo_actual %}{% t_ciudad 'tipo_lead' %}{% else %}{% t 'flota_lead' %}{% endif %}</p>
+    {% if tipo_actual %}<p class="sitio-text">{% t 'cerca_aeropuerto' %}</p>{% endif %}
 
-    <input type="text" id="buscador-flota" class="sitio-input" placeholder="Buscar vehículo..." autocomplete="off" style="width:100%; margin-bottom: 1rem;" />
+    <input type="text" id="buscador-flota" class="sitio-input" placeholder="{% t 'flota_buscar' %}" aria-label="{% t 'flota_buscar' %}" autocomplete="off" style="width:100%; margin-bottom: 1rem;" />
 
-    <form method="get" class="sitio-filtros">
+    <form method="get" action="{% url 'sitio:flota' %}" class="sitio-filtros">
       <select name="categoria" class="sitio-input">
         <option value="">{% t 'flota_todas_categorias' %}</option>
         {% for cat in categorias %}
-        <option value="{{ cat.slug }}" {% if categoria_filtro == cat.slug %}selected{% endif %}>{{ cat.nombre }}</option>
+        <option value="{{ cat.slug }}" {% if categoria_filtro == cat.slug %}selected{% endif %}>{% t_categoria cat %}</option>
         {% endfor %}
       </select>
       <select name="transmision" class="sitio-input">

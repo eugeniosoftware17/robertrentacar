@@ -1,18 +1,28 @@
 {% load static sitio_extras %}
 <!doctype html>
-<html lang="{% if idioma_actual == 'en' %}en{% else %}es-DO{% endif %}">
+<html lang="{% if idioma_actual == 'es' %}es-DO{% else %}{{ idioma_actual }}{% endif %}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}{{ empresa.nombre }}{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{{ empresa.nombre }} — rent a car en República Dominicana. Reserva online.{% endblock %}" />
+  <meta name="description" content="{% block meta_description %}{% firstof meta_description empresa.nombre %}{% endblock %}" />
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}" />
-  <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
+  <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{% firstof canonica request.path %}{% endblock %}" />
+  {% block hreflang %}
+  {% if not canonica and not sin_traduccion %}
+  {% for v in versiones_idioma %}
+  {% if not idiomas_pagina or v.codigo in idiomas_pagina %}
+  <link rel="alternate" hreflang="{{ v.codigo }}" href="{{ request.scheme }}://{{ request.get_host }}{{ v.ruta }}" />
+  {% if v.codigo == 'es' %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{{ v.ruta }}" />{% endif %}
+  {% endif %}
+  {% endfor %}
+  {% endif %}
+  {% endblock %}
   <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
-  <meta property="og:locale" content="es_DO" />
+  <meta property="og:locale" content="{% if idioma_actual == 'es' %}es_DO{% else %}{{ idioma_actual }}{% endif %}" />
   <meta property="og:site_name" content="{{ empresa.nombre }}" />
   <meta property="og:title" content="{% block og_title %}{{ empresa.nombre }}{% endblock %}" />
-  <meta property="og:description" content="{% block og_description %}{{ empresa.nombre }} — rent a car en República Dominicana.{% endblock %}" />
+  <meta property="og:description" content="{% block og_description %}{% firstof meta_description empresa.nombre %}{% endblock %}" />
   <meta property="og:url" content="{% block og_url %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}" />
   {% block og_image %}{% endblock %}
   <meta name="twitter:card" content="summary_large_image" />
@@ -42,13 +52,18 @@
       <nav class="sitio-nav" id="sitioNav" aria-label="Principal">
         <a href="{% url 'sitio:home' %}" class="{% if request.resolver_match.url_name == 'home' %}sitio-nav-activo{% endif %}">{% t 'nav_inicio' %}</a>
         <a href="{% url 'sitio:flota' %}" class="{% if request.resolver_match.url_name == 'flota' %}sitio-nav-activo{% endif %}">{% t 'nav_vehiculos' %}</a>
+        <a href="{% url 'sitio:aeropuerto' %}" class="{% if request.resolver_match.url_name == 'aeropuerto' %}sitio-nav-activo{% endif %}">{% t 'aer_nav' %}</a>
         {% for p in menu_paginas %}
-        <a href="{% url 'sitio:pagina' p.slug %}" class="{% if request.resolver_match.url_name == 'pagina' and request.resolver_match.kwargs.slug == p.slug %}sitio-nav-activo{% endif %}">{% campo p 'titulo' %}</a>
+        <a href="{% url 'sitio:pagina' p.slug %}" class="{% if request.resolver_match.url_name == 'pagina' and request.resolver_match.kwargs.slug == p.slug %}sitio-nav-activo{% endif %}">{% titulo_pagina p %}</a>
         {% endfor %}
-        <span class="sitio-idioma-switch">
-          <a href="{% url 'sitio:cambiar_idioma' 'es' %}" class="{% if idioma_actual == 'es' %}sitio-idioma-activo{% endif %}">ES</a>
-          <a href="{% url 'sitio:cambiar_idioma' 'en' %}" class="{% if idioma_actual == 'en' %}sitio-idioma-activo{% endif %}">EN</a>
-        </span>
+        <details class="sitio-idioma-switch">
+          <summary aria-label="Idioma / Language">🌐 {{ idioma_actual|upper }}</summary>
+          <div class="sitio-idioma-menu">
+            {% for v in versiones_idioma %}
+            <a href="{{ v.ruta }}" lang="{{ v.codigo }}" hreflang="{{ v.codigo }}" class="{% if v.activo %}sitio-idioma-activo{% endif %}">{{ v.nombre }}</a>
+            {% endfor %}
+          </div>
+        </details>
       </nav>
     </div>
   </header>
@@ -63,10 +78,14 @@
         <strong>{{ empresa.nombre }}</strong>
         {% if empresa.direccion %}<p>{{ empresa.direccion }}</p>{% endif %}
         {% if empresa.telefono %}<p>Tel: {{ empresa.telefono }}</p>{% endif %}
-        {% if sitio.horario %}<p>{{ sitio.horario }}</p>{% endif %}
+        {% if sitio.horario %}<p>{% horario sitio %}</p>{% endif %}
       </div>
       <div class="sitio-footer-links">
         <a href="{% url 'sitio:flota' %}">{% t 'footer_ver_flota' %}</a>
+        {% for c in menu_tipos %}
+        <a href="{% url 'sitio:tipo' c.slug %}">{% t_categoria c %}</a>
+        {% endfor %}
+        <a href="{% url 'sitio:aeropuerto' %}">{% t 'sec_enlace_aeropuerto' %}</a>
       </div>
       {% if sitio.tiene_redes %}
       <div class="sitio-footer-redes">

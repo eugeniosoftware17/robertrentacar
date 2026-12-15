@@ -2,13 +2,27 @@ from urllib.parse import quote
 
 from django import template
 
-from apps.sitio.i18n import IDIOMA_DEFECTO, SINONIMOS_CATEGORIA, texto, texto_categoria, texto_transmision
+from apps.sitio.i18n import (
+    IDIOMA_DEFECTO,
+    SINONIMOS_CATEGORIA,
+    TEXTOS,
+    texto,
+    texto_categoria,
+    texto_color,
+    texto_tipo,
+    texto_transmision,
+)
+from apps.sitio.rasgos import uso_y_rasgos
+from apps.sitio.seo import descripcion_vehiculo
 
 register = template.Library()
 
 
-@register.simple_tag
-def whatsapp_url(sitio, mensaje=None):
+@register.simple_tag(takes_context=True)
+def whatsapp_url(context, sitio, mensaje=None):
+    idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
+    if mensaje is None and idioma != IDIOMA_DEFECTO:
+        mensaje = texto('wa_general', idioma)
     return sitio.url_whatsapp(mensaje=mensaje)
 
 
@@ -20,10 +34,53 @@ def t(context, clave, **kwargs):
 
 @register.simple_tag(takes_context=True)
 def t_ciudad(context, clave, **kwargs):
-    """Como {% t %}, completando {ciudad} con la de la empresa."""
+    """Como {% t %}, completando {ciudad}, {empresa}, {precio} (el más bajo) y {h}."""
     idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
-    ciudad = getattr(context.get('empresa'), 'ciudad', '') or texto('seo_ciudad_defecto', idioma)
-    return texto(clave, idioma, ciudad=ciudad, **kwargs)
+    empresa = context.get('empresa')
+    datos = {
+        'ciudad': getattr(empresa, 'ciudad', '') or texto('seo_ciudad_defecto', idioma),
+        'empresa': getattr(empresa, 'nombre', ''),
+        'precio': f"{context.get('precio_desde') or 0:,.0f}",
+        'h': getattr(context.get('sitio'), 'anticipacion_horas', ''),
+    }
+    return texto(clave, idioma, **{**datos, **kwargs})
+
+
+@register.simple_tag(takes_context=True)
+def t_tipo(context, categoria):
+    return texto_tipo(categoria, context.get('idioma_actual', IDIOMA_DEFECTO))
+
+
+@register.simple_tag(takes_context=True)
+def t_color(context, color):
+    return texto_color(color, context.get('idioma_actual', IDIOMA_DEFECTO))
+
+
+@register.simple_tag(takes_context=True)
+def horario(context, sitio):
+    """El horario se escribe en el panel; si es el texto conocido, se traduce."""
+    if sitio.horario == TEXTOS['horario_oficina']['es']:
+        return texto('horario_oficina', context.get('idioma_actual', IDIOMA_DEFECTO))
+    return sitio.horario
+
+
+@register.simple_tag(takes_context=True)
+def titulo_pagina(context, pagina):
+    idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
+    if pagina.slug == 'contacto' and idioma != IDIOMA_DEFECTO and not (idioma == 'en' and pagina.titulo_en):
+        return texto('con_titulo', idioma)
+    return campo(context, pagina, 'titulo')
+
+
+@register.simple_tag(takes_context=True)
+def descripcion_web(context, vehiculo):
+    return descripcion_vehiculo(vehiculo, context['empresa'], context.get('idioma_actual', IDIOMA_DEFECTO))
+
+
+@register.simple_tag(takes_context=True)
+def rasgos_vehiculo(context, vehiculo):
+    idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
+    return [texto(f'rasgo_{r}', idioma) for r in uso_y_rasgos(vehiculo)[1]]
 
 
 @register.simple_tag(takes_context=True)
@@ -45,11 +102,13 @@ def t_transmision(context, valor):
 
 @register.simple_tag(takes_context=True)
 def campo(context, obj, nombre):
-    """Devuelve el campo `<nombre>_en` del objeto si el idioma es inglés y
-    tiene contenido; si no, cae al campo en español `<nombre>`."""
+    """Campo del panel en el idioma actual: `<nombre>_en` para inglés. En los demás
+    idiomas usa la traducción propia de los textos del inicio, luego inglés y español."""
     idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
     valor_es = getattr(obj, nombre, '') or ''
-    if idioma == 'en':
+    if valor_es and idioma not in ('es', 'en') and nombre in ('home_subtitulo', 'home_texto'):
+        return t_ciudad(context, nombre)
+    if idioma != IDIOMA_DEFECTO:
         valor_en = getattr(obj, f'{nombre}_en', '') or ''
         if valor_en:
             return valor_en

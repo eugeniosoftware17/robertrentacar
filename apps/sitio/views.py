@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import override
 from django.views.decorators.http import require_GET
 
 HOME_PREVIEW_SESSION_KEY = 'sitio_home_preview'
@@ -23,19 +24,23 @@ from apps.core.permisos import es_admin_sistema
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
 from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
-from .i18n import COOKIE_IDIOMA, idioma_actual
+from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, idioma_actual, texto, texto_tipo
 from .models import ConfiguracionSitio, PaginaInformativa
 from .seo import (
+    cortar,
+    datos_estructurados_empresa,
     datos_estructurados_vehiculo,
     meta_descripcion_flota,
     meta_descripcion_home,
     meta_descripcion_vehiculo,
 )
 from .services import (
+    tipos_publicos,
     bloques_mantenimiento_dia,
     demasiados_intentos_reserva,
     fechas_ocupadas,
     filtrar_por_disponibilidad,
+    precio_desde,
     rotar_vehiculos,
     vehiculos_portada,
     vehiculo_reservable,
@@ -53,6 +58,7 @@ def _contexto_publico(request):
         'sitio': sitio,
         'favicon_url': sitio.url_favicon(),
         'menu_paginas': paginas,
+        'menu_tipos': tipos_publicos(),
         'idioma': idioma_actual(request),
     }
 
@@ -73,8 +79,13 @@ def _contexto_home(request, sitio=None):
     limite = _limite_destacados_home(ctx['sitio'])
     ctx['destacados'] = vehiculos_portada(limite)
     ctx['total_vehiculos'] = publicos.count()
-    ctx['categorias_flota'] = CategoriaVehiculo.activas()
-    ctx['meta_description'] = meta_descripcion_home(ctx['empresa'], ctx['sitio'], ctx['idioma'])
+    ctx['precio_desde'] = precio_desde()
+    ctx['meta_description'] = meta_descripcion_home(
+        ctx['empresa'], ctx['sitio'], ctx['idioma'], ctx['precio_desde'],
+    )
+    ctx['datos_estructurados'] = datos_estructurados_empresa(
+        ctx['empresa'], ctx['sitio'], request, ctx['meta_description'], ctx['precio_desde'],
+    )
     return ctx
 
 
@@ -213,7 +224,33 @@ def flota(request):
         consulta = params.urlencode()
         # Temporal (302): la categoría podría crearse más adelante.
         return redirect(reverse('sitio:flota') + (f'?{consulta}' if consulta else ''))
+    return _pagina_flota(request, categoria)
 
+
+@login_not_required
+def tipo(request, slug):
+    """Página propia de cada tipo («Renta de jeepetas en Santiago») para los buscadores."""
+    categoria = tipos_publicos().filter(slug=slug).first()
+    if categoria is None:
+        return redirect('sitio:flota')
+    return _pagina_flota(request, slug, categoria)
+
+
+@login_not_required
+def aeropuerto(request):
+    ctx = _contexto_publico(request)
+    ctx['precio_desde'] = precio_desde()
+    if ctx['precio_desde'] is None:
+        return redirect('sitio:flota')
+    ctx['vehiculos'] = vehiculos_portada(6)
+    ctx['meta_description'] = texto('aer_meta', ctx['idioma'], precio=f"{ctx['precio_desde']:,.0f}")
+    ctx['datos_estructurados'] = datos_estructurados_empresa(
+        ctx['empresa'], ctx['sitio'], request, ctx['meta_description'], ctx['precio_desde'],
+    )
+    return render(request, 'sitio/aeropuerto.html', ctx)
+
+
+def _pagina_flota(request, categoria, tipo_actual=None):
     ctx = _contexto_publico(request)
     transmision = request.GET.get('transmision', '')
     fecha_inicio = request.GET.get('desde', '')
@@ -255,6 +292,21 @@ def flota(request):
         'transmisiones': Vehiculo.Transmision.choices,
         'meta_description': meta_descripcion_flota(ctx['empresa'], ctx['idioma']),
     })
+    if tipo_actual:
+        idioma = ctx['idioma']
+        ctx['tipo_actual'] = tipo_actual
+        ctx['precio_desde'] = precio_desde(vehiculos_publicos().filter(categoria=tipo_actual))
+        titulo = texto(
+            'tipo_titulo', idioma, tipo=texto_tipo(tipo_actual, idioma),
+            ciudad=ctx['empresa'].ciudad or texto('seo_ciudad_defecto', idioma),
+        )
+        ctx['tipo_titulo'] = titulo[:1].upper() + titulo[1:]
+        ctx['meta_description'] = cortar(
+            f"{ctx['tipo_titulo']}. {texto('tipo_lead', idioma, precio=format(ctx['precio_desde'], ',.0f'))}"
+        )
+    elif categoria and tipos_publicos().filter(slug=categoria).exists():
+        # El filtro de una categoría muestra lo mismo que su página propia.
+        ctx['canonica'] = reverse('sitio:tipo', kwargs={'slug': categoria})
     return render(request, 'sitio/flota.html', ctx)
 
 
@@ -282,14 +334,11 @@ def vehiculo_detalle(request, slug):
         'ocupadas_json': json.dumps(fechas_ocupadas(vehiculo, hoy, hasta)),
         'mantenimiento_json': json.dumps(bloques_mantenimiento_dia(vehiculo, hoy, hasta)),
         'fecha_min': hoy.isoformat(),
-        'relacionados': vehiculos_relacionados(vehiculo),
+        'relacionados': vehiculos_relacionados(vehiculo, idioma=ctx['idioma']),
         'tarifa_semanal': tarifa * 7,
         'tarifa_mensual': tarifa * 30,
         'meta_description': meta_descripcion_vehiculo(vehiculo, ctx['empresa'], ctx['idioma']),
-        'wa_msg': (
-            f'Hola, me interesa rentar el {vehiculo.nombre_corto} '
-            f'(Ref. {vehiculo.placa}). ¿Está disponible?'
-        ),
+        'wa_msg': texto('wa_vehiculo', ctx['idioma'], vehiculo=vehiculo.nombre_corto, ref=vehiculo.placa),
     })
     ctx['datos_estructurados'] = datos_estructurados_vehiculo(vehiculo, ctx['meta_description'], request)
     return render(request, 'sitio/vehiculo_detalle.html', ctx)
@@ -330,6 +379,16 @@ def pagina(request, slug):
     ctx = _contexto_publico(request)
     pagina_obj = get_object_or_404(PaginaInformativa, slug=slug, publicada=True)
     ctx['pagina'] = pagina_obj
+    idioma = ctx['idioma']
+    if slug == 'contacto':
+        ctx['es_contacto'] = True
+        ctx['mostrar_contenido'] = idioma == 'es' or (idioma == 'en' and pagina_obj.contenido_en)
+    else:
+        # Solo se ofrecen a los buscadores los idiomas en que la página está escrita.
+        ctx['mostrar_contenido'] = True
+        ctx['idiomas_pagina'] = ['es', 'en'] if pagina_obj.contenido_en else ['es']
+        ctx['sin_traduccion'] = idioma not in ctx['idiomas_pagina']
+    ctx['meta_description'] = f"{ctx['empresa'].nombre}. {texto('cerca_aeropuerto', idioma)}"
     return render(request, 'sitio/pagina.html', ctx)
 
 
@@ -348,6 +407,7 @@ def _notificar_reserva_nueva(reserva, config_sitio, request):
         f'Nueva reserva recibida:\n\n'
         f'Cliente: {reserva.cliente.nombre} {reserva.cliente.apellido}\n'
         f'Teléfono: {reserva.cliente.telefono}\n'
+        f'Idioma del cliente: {dict(IDIOMAS)[idioma_actual(request)]}\n'
         f'Vehículo: {reserva.vehiculo.nombre_corto}\n'
         f'Desde: {reserva.fecha_inicio}\n'
         f'Hasta: {reserva.fecha_fin}\n'
@@ -384,7 +444,7 @@ def reservar(request, slug):
             ctx.update({
                 'form': ReservaWebForm(vehiculo=vehiculo, initial=initial, idioma=ctx['idioma']),
                 'vehiculo': vehiculo,
-                'error_limite': 'Demasiadas solicitudes. Intenta de nuevo en unos minutos o escríbenos por WhatsApp.',
+                'error_limite': texto('err_limite', ctx['idioma']),
             })
             return render(request, 'sitio/reservar.html', ctx, status=429)
         form = ReservaWebForm(request.POST, vehiculo=vehiculo, idioma=ctx['idioma'])
@@ -393,14 +453,14 @@ def reservar(request, slug):
             config_sitio = ConfiguracionSitio.obtener()
             _notificar_reserva_nueva(reserva, config_sitio, request)
             ctx['reserva'] = reserva
-            if ctx['idioma'] == 'en' and config_sitio.mensaje_reserva_exito_en:
-                ctx['mensaje'] = config_sitio.mensaje_reserva_exito_en
-            else:
-                ctx['mensaje'] = config_sitio.mensaje_reserva_exito
-            ctx['wa_msg'] = (
-                f'Hola, acabo de hacer la reserva #{reserva.pk} del {reserva.vehiculo.nombre_corto} '
-                f'({reserva.fecha_inicio.strftime("%d/%m/%Y")} — '
-                f'{reserva.fecha_fin.strftime("%d/%m/%Y")}). ¿Me confirman?'
+            del_panel = {
+                'es': config_sitio.mensaje_reserva_exito,
+                'en': config_sitio.mensaje_reserva_exito_en,
+            }.get(ctx['idioma'])
+            ctx['mensaje'] = del_panel or texto('res_mensaje_exito', ctx['idioma'])
+            ctx['wa_msg'] = texto(
+                'wa_reserva', ctx['idioma'], n=reserva.pk, vehiculo=reserva.vehiculo.nombre_corto,
+                desde=reserva.fecha_inicio.strftime('%d/%m/%Y'), hasta=reserva.fecha_fin.strftime('%d/%m/%Y'),
             )
             return render(request, 'sitio/reserva_exito.html', ctx)
     else:
@@ -605,8 +665,6 @@ def robots_txt(request):
 
 @login_not_required
 def cambiar_idioma(request, codigo):
-    destino = request.META.get('HTTP_REFERER') or reverse('sitio:home')
-    respuesta = redirect(destino)
-    if codigo in ('es', 'en'):
-        respuesta.set_cookie(COOKIE_IDIOMA, codigo, max_age=60 * 60 * 24 * 365)
-    return respuesta
+    """Enlaces antiguos /idioma/en/: el idioma ahora va en la dirección."""
+    with override(codigo if codigo in CODIGOS else IDIOMA_DEFECTO):
+        return redirect('sitio:home', permanent=True)

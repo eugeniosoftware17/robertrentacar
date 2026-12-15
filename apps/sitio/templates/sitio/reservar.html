@@ -2,6 +2,7 @@
 {% load static sitio_extras imagenes %}
 
 {% block title %}{% t 'res_titulo' %} {{ vehiculo.nombre_corto }} — {{ empresa.nombre }}{% endblock %}
+{% block hreflang %}{% endblock %}
 {% block robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
@@ -85,7 +86,7 @@
 {% block extra_js %}
 {% t 'res_resumen_precio' tarifa='__TARIFA__' total='__TOTAL__' as texto_precio_tpl %}
 <script>
-  window.SITIO_TARIFA_DIA = {{ vehiculo.tarifa_diaria }};
+  window.SITIO_TARIFA_DIA = {{ vehiculo.tarifa_diaria|stringformat:'.2f' }};
   window.SITIO_TEXTO_PRECIO_TPL = "{{ texto_precio_tpl|escapejs }}";
 </script>
 <script src="{% static 'sitio/reservar.js' %}"></script>

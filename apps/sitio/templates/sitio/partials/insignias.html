@@ -5,6 +5,7 @@
     {% if sitio.mostrar_resenas %}
     <span class="sitio-insignia">⭐ {{ sitio.resena_calificacion }} <span class="sitio-insignia-sub">({{ sitio.resena_cantidad }} {% t 'badge_resenas' %})</span></span>
     {% endif %}
+    <span class="sitio-insignia">📍 {% t 'badge_cerca' %}</span>
     {% if sitio.servicio_24h %}
     <span class="sitio-insignia">🕐 {% t 'badge_24h' %}</span>
     {% endif %}

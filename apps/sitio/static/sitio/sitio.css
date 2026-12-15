@@ -14,6 +14,7 @@
 
 .sitio-body {
   margin: 0;
+  overflow-x: clip; /* el menú móvil oculto no debe ensanchar la página */
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--sitio-bg);
   color: var(--sitio-text);
@@ -441,18 +442,42 @@
 }
 
 .sitio-idioma-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.15rem;
+  position: relative;
   margin-left: 0.35rem;
   padding-left: 0.85rem;
   border-left: 1px solid #dde5e3;
 }
 
-.sitio-idioma-switch a {
-  font-size: 0.78rem;
+.sitio-idioma-switch summary {
+  cursor: pointer;
+  font-size: 0.85rem;
   font-weight: 700;
-  padding: 0.2rem 0.4rem;
+  padding: 0.35rem 0.4rem;
+  color: var(--sitio-muted);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.sitio-idioma-switch summary::-webkit-details-marker { display: none; }
+
+.sitio-idioma-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 110;
+  display: grid;
+  min-width: 150px;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid #dde5e3;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(11, 30, 30, 0.16);
+}
+
+.sitio-idioma-switch a {
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.45rem 0.6rem;
   border-radius: 6px;
   color: var(--sitio-muted);
 }
@@ -1679,6 +1704,67 @@
 
 .sitio-prosa { max-width: 720px; }
 
+/* Textos de Santiago, preguntas frecuentes y aeropuerto */
+.sitio-santiago {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.sitio-santiago > div { min-width: 0; }
+
+.sitio-hero-precio {
+  margin: 0.9rem 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.sitio-preguntas details {
+  border-bottom: 1px solid #dde5e3;
+  padding: 0.75rem 0;
+}
+
+.sitio-preguntas summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sitio-preguntas p {
+  margin: 0.55rem 0 0;
+  line-height: 1.6;
+}
+
+.sitio-pasos {
+  margin: 0 0 1.75rem;
+  padding-left: 1.25rem;
+  line-height: 1.7;
+}
+
+.sitio-santiago .sitio-contacto-dl,
+.sitio-prosa .sitio-contacto-dl { margin-top: 1.5rem; }
+
+.sitio-contacto-dl a { color: var(--sitio-brand-dark); }
+
+.sitio-bloque--descripcion .sitio-bloque-subtitulo { margin: 1rem 0 0.55rem; }
+
+.sitio-rasgos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-rasgos li {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--sitio-brand) 10%, #fff);
+}
+
 .sitio-contenido--html {
   line-height: 1.65;
 }
@@ -1966,6 +2052,15 @@
     border-top: 1px solid #dde5e3;
     width: 100%;
   }
+
+  .sitio-idioma-menu {
+    position: static;
+    border: none;
+    box-shadow: none;
+    padding: 0.4rem 0 0;
+  }
+
+  .sitio-santiago { grid-template-columns: 1fr; }
 
   .sitio-header-inner { flex-wrap: wrap; }
   .sitio-hero-grid { grid-template-columns: 1fr; }
