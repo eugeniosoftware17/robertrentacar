@@ -1,9 +1,9 @@
 {% extends "sitio/base_public.html" %}
 {% load static sitio_extras imagenes %}
 
-{% block title %}{% if idioma_actual == 'en' %}Rent{% else %}Alquiler{% endif %} {{ vehiculo.nombre_corto }} — USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }}{% t 'flota_dia' %} | {{ empresa.nombre }}{% endblock %}
+{% block title %}{% t_ciudad 'seo_vehiculo' vehiculo=vehiculo.nombre_corto %} — USD$ {{ vehiculo.tarifa_diaria|floatformat:0 }}{% t 'flota_dia' %} | {{ empresa.nombre }}{% endblock %}
 {% block meta_description %}{{ meta_description }}{% endblock %}
-{% block og_title %}{% if idioma_actual == 'en' %}Rent{% else %}Alquiler{% endif %} {{ vehiculo.nombre_corto }} — {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t_ciudad 'seo_vehiculo' vehiculo=vehiculo.nombre_corto %} — {{ empresa.nombre }}{% endblock %}
 {% block og_description %}{{ meta_description }}{% endblock %}
 {% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ vehiculo.get_absolute_url }}{% endblock %}
 {% block og_type %}product{% endblock %}

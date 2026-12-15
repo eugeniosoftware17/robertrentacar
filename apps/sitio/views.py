@@ -36,6 +36,8 @@ from .services import (
     demasiados_intentos_reserva,
     fechas_ocupadas,
     filtrar_por_disponibilidad,
+    rotar_vehiculos,
+    vehiculos_portada,
     vehiculo_reservable,
     vehiculos_publicos,
     vehiculos_relacionados,
@@ -69,9 +71,7 @@ def _contexto_home(request, sitio=None):
         ctx['sitio'] = sitio
     publicos = vehiculos_publicos()
     limite = _limite_destacados_home(ctx['sitio'])
-    ctx['destacados'] = publicos.filter(destacado_web=True)[:limite]
-    if not ctx['destacados']:
-        ctx['destacados'] = publicos[:limite]
+    ctx['destacados'] = vehiculos_portada(limite)
     ctx['total_vehiculos'] = publicos.count()
     ctx['categorias_flota'] = CategoriaVehiculo.activas()
     ctx['meta_description'] = meta_descripcion_home(ctx['empresa'], ctx['sitio'], ctx['idioma'])
@@ -245,8 +245,8 @@ def flota(request):
 
     ctx.update({
         'page_title': 'Flota',
-        'vehiculos': qs,
-        'recomendados': recomendados,
+        'vehiculos': rotar_vehiculos(qs),
+        'recomendados': rotar_vehiculos(recomendados),
         'categoria_filtro': categoria,
         'transmision_filtro': transmision,
         'fecha_inicio': fecha_inicio,
@@ -267,10 +267,10 @@ def vehiculo_detalle(request, slug):
             return redirect(anterior.vehiculo, permanent=True)
     ctx = _contexto_publico(request)
     if vehiculo is None or not vehiculo_reservable(vehiculo):
-        publicos = list(vehiculos_publicos())
+        publicos = rotar_vehiculos(vehiculos_publicos())
         if vehiculo:
-            # Primero los de la misma categoría que el que buscaba.
-            publicos.sort(key=lambda v: v.categoria_id != vehiculo.categoria_id)
+            # Con foto primero y, entre ellos, los de la categoría que buscaba.
+            publicos.sort(key=lambda v: (not v.fotos_para_web(), v.categoria_id != vehiculo.categoria_id))
         ctx['recomendados'] = publicos[:6]
         return render(request, 'sitio/no_disponible.html', ctx, status=404)
 
@@ -287,7 +287,7 @@ def vehiculo_detalle(request, slug):
         'tarifa_mensual': tarifa * 30,
         'meta_description': meta_descripcion_vehiculo(vehiculo, ctx['empresa'], ctx['idioma']),
         'wa_msg': (
-            f'Hola, me interesa alquilar el {vehiculo.nombre_corto} '
+            f'Hola, me interesa rentar el {vehiculo.nombre_corto} '
             f'(Ref. {vehiculo.placa}). ¿Está disponible?'
         ),
     })

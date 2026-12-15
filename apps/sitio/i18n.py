@@ -25,14 +25,15 @@ TEXTOS = {
 
     # Títulos para buscadores
     'seo_home': {'es': 'Rent a car en {ciudad}', 'en': 'Car rental in {ciudad}'},
-    'seo_home_extra': {'es': 'Alquiler de carros', 'en': 'Rent a car'},
+    'seo_home_extra': {'es': 'Renta de carros', 'en': 'Rent a car'},
     'seo_flota': {'es': 'Renta de autos en {ciudad}', 'en': 'Vehicle rental in {ciudad}'},
     'seo_flota_extra': {'es': 'Nuestra flota', 'en': 'Our fleet'},
+    'seo_vehiculo': {'es': 'Renta {vehiculo} en {ciudad}', 'en': 'Rent {vehiculo} in {ciudad}'},
     'seo_ciudad_defecto': {'es': 'República Dominicana', 'en': 'Dominican Republic'},
 
     # Home
     'home_lead_defecto': {
-        'es': 'Alquiler de vehículos con reserva online, tarifas claras y flota verificada.',
+        'es': 'Renta de vehículos con reserva online, tarifas claras y flota verificada.',
         'en': 'Vehicle rental with online booking, clear rates and a verified fleet.',
     },
     'home_ver_disponibles': {'es': 'Ver vehículos disponibles', 'en': 'See available vehicles'},
@@ -48,7 +49,7 @@ TEXTOS = {
     'home_elige_categoria_sub': {'es': 'Encuentra el vehículo ideal para tu viaje o negocio.', 'en': 'Find the ideal vehicle for your trip or business.'},
     'home_ver': {'es': 'Ver', 'en': 'View'},
     'home_destacados_titulo': {'es': 'Vehículos destacados', 'en': 'Featured vehicles'},
-    'home_destacados_sub': {'es': 'Los más solicitados de nuestra flota.', 'en': 'The most requested in our fleet.'},
+    'home_destacados_sub': {'es': 'Una selección de nuestra flota para ti.', 'en': 'A selection of our fleet for you.'},
     'home_ver_toda_flota': {'es': 'Ver toda la flota', 'en': 'View entire fleet'},
     'home_cta_titulo': {'es': '¿Listo para tu próximo viaje?', 'en': 'Ready for your next trip?'},
     'home_cta_sub': {'es': 'Consulta disponibilidad, compara vehículos y reserva el que necesitas hoy.', 'en': 'Check availability, compare vehicles and book the one you need today.'},
@@ -60,7 +61,7 @@ TEXTOS = {
     'badge_resenas': {'es': 'reseñas en Google', 'en': 'Google reviews'},
 
     # Flota (catálogo)
-    'flota_titulo': {'es': 'Alquiler de vehículos — nuestra flota', 'en': 'Vehicle rental — our fleet'},
+    'flota_titulo': {'es': 'Renta de vehículos — nuestra flota', 'en': 'Vehicle rental — our fleet'},
     'flota_lead': {'es': 'Filtra por categoría, transmisión o disponibilidad.', 'en': 'Filter by category, transmission or availability.'},
     'flota_todas_categorias': {'es': 'Todas las categorías', 'en': 'All categories'},
     'flota_transmision': {'es': 'Transmisión', 'en': 'Transmission'},
@@ -109,7 +110,7 @@ TEXTOS = {
     'veh_tarifa_diaria': {'es': 'Tarifa diaria', 'en': 'Daily rate'},
     'veh_estimado_7': {'es': 'Estimado 7 días', 'en': 'Estimated 7 days'},
     'veh_estimado_30': {'es': 'Estimado 30 días', 'en': 'Estimated 30 days'},
-    'veh_condiciones_titulo': {'es': 'Condiciones de alquiler', 'en': 'Rental conditions'},
+    'veh_condiciones_titulo': {'es': 'Condiciones de renta', 'en': 'Rental conditions'},
     'veh_condicion_anticipacion': {'es': 'Reserva con mínimo {h} horas de anticipación', 'en': 'Book at least {h} hours in advance'},
     'veh_condicion_confirmacion_auto': {'es': 'Confirmación automática al reservar', 'en': 'Automatic confirmation when booking'},
     'veh_condicion_confirmacion_manual': {'es': 'Confirmación por teléfono o WhatsApp tras la solicitud', 'en': 'Confirmation by phone or WhatsApp after your request'},
@@ -157,7 +158,7 @@ TEXTOS = {
     'res_campo_notas': {'es': 'Notas', 'en': 'Notes'},
     'res_campo_opcional': {'es': 'Opcional', 'en': 'Optional'},
     'res_campo_requerido_nota': {'es': '* Campo obligatorio', 'en': '* Required field'},
-    'res_seccion_fechas': {'es': 'Fechas de alquiler', 'en': 'Rental dates'},
+    'res_seccion_fechas': {'es': 'Fechas de renta', 'en': 'Rental dates'},
     'res_seccion_datos': {'es': 'Tus datos', 'en': 'Your details'},
     'res_seccion_licencia': {'es': 'Licencia de conducir', 'en': "Driver's license"},
     'res_seccion_notas': {'es': 'Notas adicionales', 'en': 'Additional notes'},

@@ -1,3 +1,4 @@
+import random
 from datetime import date, timedelta
 
 from django.core.cache import cache
@@ -62,6 +63,23 @@ def vehiculo_reservable(vehiculo):
     return True
 
 
+def rotar_vehiculos(vehiculos):
+    """Orden distinto en cada visita para que todos se vean; los que no tienen foto, al final."""
+    vehiculos = list(vehiculos)
+    random.shuffle(vehiculos)
+    vehiculos.sort(key=lambda v: not v.fotos_para_web())
+    return vehiculos
+
+
+def vehiculos_portada(limite):
+    """Selección del inicio: la mitad son destacados y el resto rota entre toda la flota."""
+    publicos = rotar_vehiculos(vehiculos_publicos())
+    elegidos = [v for v in publicos if v.destacado_web][:(limite + 1) // 2]
+    ids = {v.pk for v in elegidos}
+    elegidos += [v for v in publicos if v.pk not in ids][:limite - len(elegidos)]
+    return rotar_vehiculos(elegidos)
+
+
 def vehiculos_relacionados(vehiculo, por_grupo=3):
     """Otros vehículos agrupados por criterio (categoría, transmisión, etc.)."""
     base = vehiculos_publicos().exclude(pk=vehiculo.pk)
@@ -70,7 +88,7 @@ def vehiculos_relacionados(vehiculo, por_grupo=3):
 
     def tomar(queryset, titulo, filtro_categoria='', filtro_transmision=''):
         items = []
-        for v in queryset:
+        for v in rotar_vehiculos(queryset):
             if v.pk in vistos:
                 continue
             items.append(v)
@@ -91,13 +109,13 @@ def vehiculos_relacionados(vehiculo, por_grupo=3):
     tomar(
         base.filter(categoria=vehiculo.categoria, transmision=vehiculo.transmision),
         f'{cat} · {trans}',
-        vehiculo.categoria,
+        vehiculo.categoria.slug,
         vehiculo.transmision,
     )
     tomar(
         base.filter(categoria=vehiculo.categoria),
         f'Más {cat}',
-        vehiculo.categoria,
+        vehiculo.categoria.slug,
         '',
     )
     tomar(

@@ -19,11 +19,11 @@ def t(context, clave, **kwargs):
 
 
 @register.simple_tag(takes_context=True)
-def t_ciudad(context, clave):
+def t_ciudad(context, clave, **kwargs):
     """Como {% t %}, completando {ciudad} con la de la empresa."""
     idioma = context.get('idioma_actual', IDIOMA_DEFECTO)
     ciudad = getattr(context.get('empresa'), 'ciudad', '') or texto('seo_ciudad_defecto', idioma)
-    return texto(clave, idioma, ciudad=ciudad)
+    return texto(clave, idioma, ciudad=ciudad, **kwargs)
 
 
 @register.simple_tag(takes_context=True)

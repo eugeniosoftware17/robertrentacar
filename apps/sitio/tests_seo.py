@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from apps.configuracion.models import ConfiguracionEmpresa
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
+from .models import ConfiguracionSitio
 from .tests import crear_vehiculo
 
 
@@ -75,8 +76,14 @@ class MetadatosTests(TestCase):
         bloque = html.split('application/ld+json">')[1].split('</script>')[0]
         self.assertEqual(json.loads(bloque)['brand']['name'], '</script><b>')
 
+    def test_descripcion_larga_no_corta_palabras(self):
+        Vehiculo.objects.filter(pk=self.vehiculo.pk).update(descripcion_web='comodidad ' * 40)
+        meta = re.search(r'<meta name="description" content="([^"]*)"', self.html(self.vehiculo.get_absolute_url()))[1]
+        self.assertLessEqual(len(meta), 160)
+        self.assertTrue(meta.endswith('comodidad…'))
+
     def test_titulos_con_lo_que_busca_la_gente(self):
-        self.assertIn('<title>Rent a car en Santiago — Alquiler de carros', self.html('/'))
+        self.assertIn('<title>Rent a car en Santiago — Renta de carros', self.html('/'))
         self.assertIn('<title>Renta de autos en Santiago', self.html('/flota/'))
 
 
@@ -164,3 +171,31 @@ class CompartirTests(TestCase):
         v = crear_vehiculo()
         self.client.cookies['idioma'] = 'en'
         self.assertContains(self.client.get(v.get_absolute_url()), 'Copy link')
+
+
+class RotacionTests(TestCase):
+    def setUp(self):
+        self.sin_foto = crear_vehiculo('S1', modelo='AAA', destacado_web=True)
+        for n in range(10):
+            crear_vehiculo(f'F{n}', modelo=f'M{n}', foto_url='https://x.test/a.jpg', destacado_web=n < 5)
+
+    def ordenes(self, url, clave, veces=12):
+        return [[v.pk for v in self.client.get(url).context[clave]] for _ in range(veces)]
+
+    def test_la_flota_cambia_de_orden_con_los_sin_foto_al_final(self):
+        ordenes = self.ordenes('/flota/', 'vehiculos')
+        self.assertGreater(len({tuple(o) for o in ordenes}), 1)
+        for orden in ordenes:
+            self.assertEqual(len(set(orden)), 11)
+            self.assertEqual(orden[-1], self.sin_foto.pk)
+
+    def test_el_inicio_mezcla_destacados_y_rota_toda_la_flota(self):
+        ConfiguracionSitio.objects.filter(pk=ConfiguracionSitio.obtener().pk).update(home_destacados_cantidad=4)
+        destacados = set(Vehiculo.objects.filter(destacado_web=True).values_list('pk', flat=True))
+        vistos = set()
+        for orden in self.ordenes('/', 'destacados', 60):
+            self.assertEqual(len(set(orden)), 4)
+            self.assertGreaterEqual(len(destacados & set(orden)), 2)
+            vistos |= set(orden)
+        self.assertEqual(len(vistos), 10)
+        self.assertNotIn(self.sin_foto.pk, vistos)

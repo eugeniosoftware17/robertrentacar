@@ -1,4 +1,5 @@
 import json
+import textwrap
 
 from .i18n import IDIOMA_DEFECTO, texto, texto_categoria, texto_transmision
 
@@ -17,7 +18,7 @@ def meta_descripcion_home(empresa, sitio, idioma=IDIOMA_DEFECTO):
         ]
     else:
         partes = [
-            f'Alquiler de vehículos en {ciudad}.' if ciudad else f'Alquiler de vehículos en {empresa.nombre}.',
+            f'Rent a car en {ciudad}.' if ciudad else f'Renta de vehículos en {empresa.nombre}.',
             sitio.home_subtitulo or 'SUV, sedán, pick-up y más.',
             'Reserva online con disponibilidad real.',
         ]
@@ -63,13 +64,14 @@ def meta_descripcion_vehiculo(vehiculo, empresa, idioma=IDIOMA_DEFECTO):
     else:
         lugar = f'en {empresa.ciudad}' if empresa.ciudad else f'en {empresa.nombre}'
         base = (
-            f'Alquila {vehiculo.nombre_corto} desde USD$ {vehiculo.tarifa_diaria:,.0f}/día '
+            f'Renta {vehiculo.nombre_corto} desde USD$ {vehiculo.tarifa_diaria:,.0f}/día '
             f'{lugar}. {categoria}, {transmision}. Reserva en línea.'
         )
         extra = (vehiculo.descripcion_web or '').strip()
     if extra:
         base = f'{base} {extra}'
-    return base[:160]
+    # Corta en una palabra completa.
+    return textwrap.shorten(base, width=160, placeholder='…')
 
 
 def meta_descripcion_flota(empresa, idioma=IDIOMA_DEFECTO):
@@ -81,6 +83,6 @@ def meta_descripcion_flota(empresa, idioma=IDIOMA_DEFECTO):
         )[:160]
     ciudad = f' en {empresa.ciudad}' if empresa.ciudad else ''
     return (
-        f'Flota completa de {empresa.nombre}: alquiler de carros por día{ciudad}. '
+        f'Flota completa de {empresa.nombre}: renta de carros por día{ciudad}. '
         f'Filtra por categoría, transmisión y fechas. Reserva online.'
     )[:160]
