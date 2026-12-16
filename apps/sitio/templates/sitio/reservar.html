@@ -13,7 +13,7 @@
     <div class="sitio-reserva-vehiculo">
       {% with fotos=vehiculo.fotos_para_web %}
       {% if fotos %}
-      <img src="{{ fotos.0|imagen:'mediana' }}" alt="{{ vehiculo.nombre_corto }}" class="sitio-reserva-vehiculo-img" width="84" height="64" />
+      <img src="{{ fotos.0|imagen:'chica' }}" alt="{{ vehiculo.nombre_corto }}" class="sitio-reserva-vehiculo-img" width="84" height="64" />
       {% else %}
       <span class="sitio-reserva-vehiculo-img sitio-reserva-vehiculo-img--empty">{% t 'flota_sin_foto' %}</span>
       {% endif %}
@@ -74,6 +74,7 @@
         </div>
       </div>
 
+      <p class="sitio-form-nota-requerido">{% t 'pri_formulario' %} <a href="{% url 'sitio:privacidad' %}" target="_blank" rel="noopener">{% t 'pri_titulo' %}</a></p>
       <div class="sitio-form-acciones">
         <button type="submit" class="sitio-btn sitio-btn-prim sitio-btn--block">{% t 'res_enviar' %}</button>
         <a href="{{ vehiculo.get_absolute_url }}" class="sitio-btn sitio-btn-sec sitio-btn--block">{% t 'res_volver' %}</a>

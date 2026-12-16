@@ -26,6 +26,7 @@ from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
 from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, TEXTOS, idioma_actual, texto, texto_tipo
 from .models import ConfiguracionSitio, PaginaInformativa
+from .privacidad import ACTUALIZADA, SECCIONES
 from .seo import (
     CLAVE_INDEXNOW,
     cortar,
@@ -275,6 +276,15 @@ def precios(request):
     return _pagina_destino(
         request, 'sitio/precios.html', 'pre_meta', filas=filas, tipos_precio=tipos.values(), mas_barato=vehiculos[0],
     )
+
+
+@login_not_required
+def privacidad(request):
+    ctx = _contexto_publico(request)
+    ctx['meta_description'] = texto('pri_meta', ctx['idioma'])
+    ctx['actualizada'] = ACTUALIZADA
+    ctx['secciones'] = [(f'pri_{s}_titulo', f'pri_{s}') for s in SECCIONES]
+    return render(request, 'sitio/privacidad.html', ctx)
 
 
 def _pagina_destino(request, plantilla, clave_meta, **extra):

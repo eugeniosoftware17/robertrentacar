@@ -1,9 +1,9 @@
 {% load sitio_extras imagenes %}
-<article class="sitio-card" data-busqueda="{{ v.nombre_corto|lower }} {{ v.categoria }} {{ v.transmision }} {{ v.color|lower }} {{ v.anio }} veh-{{ v.pk|stringformat:'04d' }} {{ v.categoria|sinonimos_categoria }}">
+<div class="sitio-card" data-busqueda="{{ v.nombre_corto|lower }} {{ v.categoria }} {{ v.transmision }} {{ v.color|lower }} {{ v.anio }} veh-{{ v.pk|stringformat:'04d' }} {{ v.categoria|sinonimos_categoria }}">
   <a href="{{ v.get_absolute_url }}">
     {% with fotos=v.fotos_para_web %}
     {% if fotos %}
-    <img src="{{ fotos.0|imagen:'mediana' }}" alt="{% t_ciudad 'alt_vehiculo' vehiculo=v.nombre_corto %}" class="sitio-card-img" width="640" height="400" loading="lazy" />
+    <img src="{{ fotos.0|imagen:'mediana' }}"{% srcset_tarjeta fotos.0 %} alt="{% t_ciudad 'alt_vehiculo' vehiculo=v.nombre_corto %}" class="sitio-card-img" width="640" height="400" loading="lazy" />
     {% else %}
     <div class="sitio-card-img sitio-card-img--empty">{% t 'flota_sin_foto' %}</div>
     {% endif %}
@@ -20,4 +20,4 @@
       <p class="sitio-precio">USD$ {{ v.tarifa_diaria|floatformat:0 }} <span>{% t 'flota_dia' %}</span></p>
     </div>
   </a>
-</article>
+</div>

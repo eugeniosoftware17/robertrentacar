@@ -13,6 +13,7 @@ urlpatterns = [
     path('precios-rent-car-santiago/', views.precios, name='precios'),
     path('rent-a-car-cibao/', views.cibao, name='cibao'),
     path('rent-a-car-puerto-plata/', views.puerto_plata, name='puerto_plata'),
+    path('politica-de-privacidad/', views.privacidad, name='privacidad'),
     path('flota/<slug:slug>/', views.vehiculo_detalle, name='vehiculo'),
     path('flota/<int:pk>/', views.vehiculo_detalle_legacy, name='vehiculo_legacy'),
     path('flota/<slug:slug>/disponibilidad/', views.api_disponibilidad, name='api_disponibilidad'),

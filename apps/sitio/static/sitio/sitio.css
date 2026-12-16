@@ -432,6 +432,7 @@
   color: var(--sitio-muted);
   text-decoration: none;
   font-size: 0.95rem;
+  padding: 0.5rem 0; /* zona de toque */
 }
 
 .sitio-nav a:hover { color: var(--sitio-brand); }
@@ -1863,7 +1864,13 @@
 .sitio-footer-links {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+}
+
+/* Zona de toque: el espacio entre enlaces forma parte del enlace. */
+.sitio-footer-links a,
+.sitio-copy a {
+  display: inline-block;
+  padding: 0.3rem 0;
 }
 
 .sitio-footer-redes-titulo {
@@ -2155,6 +2162,9 @@
   .sitio-footer-grid {
     grid-template-columns: 1fr;
   }
+
+  .sitio-footer-links a,
+  .sitio-copy a { padding: 0.7rem 0; }
 
   .sitio-wa-flotante {
     right: 1rem;

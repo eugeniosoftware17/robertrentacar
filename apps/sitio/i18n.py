@@ -15,6 +15,7 @@ from django.conf import settings
 from django.utils.translation import get_language
 
 from .busquedas import TEXTOS_BUSQUEDAS
+from .privacidad import TEXTOS_PRIVACIDAD
 from .rasgos import TEXTOS_RASGOS
 from .traducciones import PRINCIPALES, RESTO
 from .zonas import TEXTOS_ZONAS
@@ -178,7 +179,7 @@ TEXTOS = {
 }
 
 
-for _clave, _valores in {**PRINCIPALES, **TEXTOS_RASGOS, **TEXTOS_ZONAS, **TEXTOS_BUSQUEDAS}.items():
+for _clave, _valores in {**PRINCIPALES, **TEXTOS_RASGOS, **TEXTOS_ZONAS, **TEXTOS_BUSQUEDAS, **TEXTOS_PRIVACIDAD}.items():
     TEXTOS[_clave] = dict(zip(CODIGOS, _valores, strict=True))
 for _clave, _valores in RESTO.items():
     TEXTOS[_clave].update(zip(CODIGOS[2:], _valores, strict=True))

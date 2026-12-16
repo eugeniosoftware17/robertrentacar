@@ -173,6 +173,12 @@ class AlojamientoStorageTests(TestCase):
         foto.imagen.save('kia.jpg', imagen())
         return foto
 
+    def test_la_tarjeta_ofrece_la_version_chica(self):
+        self._foto()
+        Vehiculo.objects.update(visible_en_web=True)
+        html = self.client.get('/').content.decode()
+        self.assertRegex(html, r'srcset="https://\S+-chica\.webp 400w, https://\S+-mediana\.webp 800w" sizes="')
+
     def test_eliminar_foto_la_borra_del_alojamiento(self):
         foto = self._foto()
         with self.captureOnCommitCallbacks(execute=True):

@@ -1,0 +1,20 @@
+{% extends "sitio/base_public.html" %}
+{% load sitio_extras %}
+
+{% block title %}{% t 'pri_titulo' %} — {{ empresa.nombre }}{% endblock %}
+{% block og_title %}{% t 'pri_titulo' %} — {{ empresa.nombre }}{% endblock %}
+
+{% block content %}
+<section class="sitio-section sitio-section--top">
+  <div class="sitio-container sitio-prosa sitio-contenido--html">
+    <h1>{% t 'pri_titulo' %}</h1>
+    <p class="sitio-meta">{% t 'pri_actualizada' %} <time datetime="{{ actualizada|date:'Y-m-d' }}">{{ actualizada|date:'DATE_FORMAT' }}</time></p>
+    <p>{% t_ciudad 'pri_intro' %}</p>
+    {% for titulo, parrafo in secciones %}
+    <h2>{% t titulo %}</h2>
+    <p>{% t parrafo %}</p>
+    {% endfor %}
+    {% include "sitio/partials/contacto_datos.html" %}
+  </div>
+</section>
+{% endblock %}

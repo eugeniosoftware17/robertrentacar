@@ -20,7 +20,7 @@ class SitioEstaticoSitemap(SitemapMultilingue):
     changefreq = 'weekly'
 
     def items(self):
-        items = [('home', {}), ('flota', {}), ('precios', {}), ('aeropuerto', {}), ('puerto_plata', {}), ('cibao', {})]
+        items = [('home', {}), ('flota', {}), ('precios', {}), ('aeropuerto', {}), ('puerto_plata', {}), ('cibao', {}), ('privacidad', {})]
         items += [('tipo', {'slug': slug}) for slug in tipos_publicos().values_list('slug', flat=True)]
         if PaginaInformativa.objects.filter(slug='contacto', publicada=True).exists():
             items.append(('pagina', {'slug': 'contacto'}))

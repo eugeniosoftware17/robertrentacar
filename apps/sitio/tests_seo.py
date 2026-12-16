@@ -276,7 +276,7 @@ class IdiomasTests(TestCase):
         self.categoria, _ = CategoriaVehiculo.objects.get_or_create(slug='suv', defaults={'nombre': 'SUV'})
         self.v = crear_vehiculo(categoria=self.categoria, color='BLANCA', descripcion_web='Texto en español')
         self.rutas = [
-            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/',
+            '/', '/flota/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/', '/politica-de-privacidad/',
             f'/flota/{self.v.slug}/', f'/reservar/{self.v.slug}/',
         ]
 
@@ -329,7 +329,7 @@ class IdiomasTests(TestCase):
 
     def test_sitemap_incluye_las_traducciones(self):
         xml = self.client.get('/sitemap.xml').content.decode()
-        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/', f'/flota/{self.v.slug}/'):
+        for ruta in ('/', '/renta/suv/', '/rent-a-car-aeropuerto-cibao-santiago/', '/rent-a-car-puerto-plata/', '/rent-a-car-cibao/', '/precios-rent-car-santiago/', '/politica-de-privacidad/', f'/flota/{self.v.slug}/'):
             for prefijo in ('', *(f'/{i}' for i in self.OTROS)):
                 self.assertIn(f'{prefijo}{ruta}</loc>', xml)
 
@@ -373,3 +373,10 @@ class IdiomasTests(TestCase):
         r = self.client.get('/ru/pagina/contacto/')
         self.assertContains(r, '<h1>Контакты</h1>')
         self.assertNotContains(r, 'Texto panel')
+
+    def test_privacidad_enlazada_en_el_pie_y_en_la_reserva(self):
+        Vehiculo.objects.update(visible_en_web=False)
+        self.assertContains(self.client.get('/politica-de-privacidad/'), '<h2>Tus derechos</h2>')  # abre sin flota
+        Vehiculo.objects.update(visible_en_web=True)
+        self.assertContains(self.client.get('/'), 'href="/politica-de-privacidad/"', count=1)
+        self.assertContains(self.client.get(f'/en/reservar/{self.v.slug}/'), 'href="/en/politica-de-privacidad/"', count=2)
