@@ -247,6 +247,7 @@
     <button type="button" class="sitio-tab" role="tab" data-tab="marca" aria-selected="false">Marca</button>
     <button type="button" class="sitio-tab" role="tab" data-tab="contacto" aria-selected="false">Contacto</button>
     <button type="button" class="sitio-tab" role="tab" data-tab="reservas" aria-selected="false">Reservas</button>
+    <button type="button" class="sitio-tab" role="tab" data-tab="resenas" aria-selected="false">Reseñas</button>
     <button type="button" class="sitio-tab" role="tab" data-tab="paginas" aria-selected="false">Páginas</button>
     {% if es_admin_sistema %}
     <button type="button" class="sitio-tab" role="tab" data-tab="avanzado" aria-selected="false">Avanzado</button>
@@ -500,6 +501,46 @@
     </div>
   </form>
 
+  <div class="sitio-tab-panel" data-tab="resenas" role="tabpanel" id="sitioResenasPanel">
+    <div class="sitio-paginas-head">
+      <p>Reseñas de Google que salen en la portada. {% if not form.instance.mostrar_resenas %}<strong>Ahora no se ven: activa «Mostrar calificación de reseñas» en Inicio.</strong>{% endif %}</p>
+      <a href="{% url 'sitio_web:panel_resena_crear' %}" class="mod-btn mod-btn-prim">+ Nueva reseña</a>
+    </div>
+    {% if resenas %}
+    <div class="mod-tabla-wrap">
+      <table class="mod-tabla">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Estrellas</th>
+            <th>Reseña</th>
+            <th>Fecha</th>
+            <th>En la web</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in resenas %}
+          <tr>
+            <td>{{ r.nombre }}</td>
+            <td>{{ r.estrellas_texto }}</td>
+            <td>{{ r.texto|default:"Solo estrellas"|truncatechars:70 }}</td>
+            <td>{{ r.fecha|date:"d/m/Y" }}</td>
+            <td>{% if r.visible %}Sí{% else %}No{% endif %}</td>
+            <td class="mod-acciones">
+              <a class="mod-link" href="{% url 'sitio_web:panel_resena_editar' r.pk %}">Editar</a>
+              <a class="mod-link rojo" href="{% url 'sitio_web:panel_resena_eliminar' r.pk %}">Eliminar</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="mod-vacio">Todavía no hay reseñas.</p>
+    {% endif %}
+  </div>
+
   <div class="sitio-tab-panel" data-tab="paginas" role="tabpanel" id="sitioPaginasPanel">
     <div class="sitio-paginas-head">
       <p>Nosotros, contacto, servicios y otras páginas del menú público.</p>
@@ -565,7 +606,7 @@
       panel.classList.toggle('is-active', panel.dataset.tab === tabId);
     });
     if (formActions) {
-      formActions.classList.toggle('is-hidden', tabId === 'paginas');
+      formActions.classList.toggle('is-hidden', tabId === 'paginas' || tabId === 'resenas');
     }
     if (pestanaInput) {
       pestanaInput.value = tabId;

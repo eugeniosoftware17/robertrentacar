@@ -7,7 +7,7 @@ from apps.reservas.models import Reserva
 from apps.vehiculos.models import Vehiculo
 
 from .i18n import IDIOMA_DEFECTO, idioma_actual, texto
-from .models import ConfiguracionSitio, PaginaInformativa
+from .models import ConfiguracionSitio, PaginaInformativa, Resena
 from .services import tiene_conflicto_reserva, validar_anticipacion, vehiculo_reservable
 
 
@@ -320,6 +320,19 @@ class ConfiguracionSitioForm(forms.ModelForm):
         if extension not in {'.png', '.ico', '.webp', '.jpg', '.jpeg', '.svg'}:
             raise ValidationError('Usa PNG, ICO, WebP, JPG o SVG.')
         return archivo
+
+
+class ResenaForm(forms.ModelForm):
+    class Meta:
+        model = Resena
+        fields = ['nombre', 'estrellas', 'fecha', 'texto', 'visible']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': 'mod-input'}),
+            'estrellas': forms.NumberInput(attrs={'class': 'mod-input', 'min': 1, 'max': 5}),
+            'fecha': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'mod-input'}),
+            'texto': forms.Textarea(attrs={'class': 'mod-input mod-textarea', 'rows': 5}),
+            'visible': forms.CheckboxInput(attrs={'class': 'mod-check'}),
+        }
 
 
 class PaginaInformativaForm(forms.ModelForm):

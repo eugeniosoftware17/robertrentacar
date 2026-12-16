@@ -931,6 +931,31 @@
 .sitio-card-body { padding: 1rem 1.1rem 1.2rem; }
 .sitio-card-body h3 { margin: 0.2rem 0 0.5rem; font-size: 1.05rem; }
 
+.sitio-resenas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sitio-resena {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--sitio-surface);
+  border: 1px solid rgba(11, 90, 96, 0.06);
+  border-radius: var(--sitio-radius);
+  box-shadow: var(--sitio-shadow);
+}
+
+.sitio-resena-estrellas { color: #b07d00; letter-spacing: 0.1em; line-height: 1; }
+.sitio-resena-texto { margin: 0; overflow-wrap: anywhere; }
+.sitio-resena-autor { margin: auto 0 0; font-size: 0.85rem; color: var(--sitio-muted); }
+.sitio-resena-autor strong { color: var(--sitio-text); }
+
 .sitio-card-ref {
   font-size: 0.72rem;
   font-weight: 700;
@@ -2113,6 +2138,18 @@
   }
 
   .sitio-santiago { grid-template-columns: 1fr; }
+
+  /* En el celular se deslizan de lado, para no alargar la portada. */
+  .sitio-resenas {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78%, 300px);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding-bottom: 0.75rem;
+  }
+
+  .sitio-resena { scroll-snap-align: start; }
 
   .sitio-header-inner { flex-wrap: wrap; }
   .sitio-hero-grid { grid-template-columns: 1fr; }

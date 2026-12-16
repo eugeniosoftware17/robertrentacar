@@ -5,14 +5,16 @@ from decimal import Decimal
 from unittest.mock import Mock, patch
 
 from django.core.management import CommandError, call_command
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils.translation import activate
 
 from apps.configuracion.models import ConfiguracionEmpresa
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
 from .i18n import TEXTOS
-from .models import ConfiguracionSitio, PaginaInformativa
+from .models import ConfiguracionSitio, PaginaInformativa, Resena
 from .seo import CLAVE_INDEXNOW
 from .tests import crear_vehiculo
 
@@ -380,3 +382,49 @@ class IdiomasTests(TestCase):
         Vehiculo.objects.update(visible_en_web=True)
         self.assertContains(self.client.get('/'), 'href="/politica-de-privacidad/"', count=1)
         self.assertContains(self.client.get(f'/en/reservar/{self.v.slug}/'), 'href="/en/politica-de-privacidad/"', count=2)
+
+
+class ResenasTests(TestCase):
+    """La migración 0019 ya dejó cargadas las 15 de Google."""
+
+    def mostrar(self, valor):
+        ConfiguracionSitio.obtener()
+        ConfiguracionSitio.objects.update(mostrar_resenas=valor)
+
+    def test_la_portada_muestra_las_visibles_con_texto_primero(self):
+        self.mostrar(True)
+        r = self.client.get('/')
+        self.assertEqual((Resena.objects.count(), len(r.context['resenas'])), (15, 13))
+        self.assertEqual([bool(x.texto) for x in r.context['resenas']], [True] * 7 + [False] * 6)
+        self.assertContains(r, 'Excelente servicio muy amable y los mejores precios')
+        self.assertNotContains(r, 'Robert Espina')
+
+    def test_se_apagan_con_la_casilla_del_panel(self):
+        self.mostrar(False)
+        self.assertNotContains(self.client.get('/'), 'sitio-resenas')
+
+    def test_el_texto_no_puede_inyectar_html(self):
+        self.mostrar(True)
+        Resena.objects.create(nombre='X', fecha='2026-01-01', texto='<script>alert(1)</script>')
+        self.assertNotContains(self.client.get('/'), '<script>alert(1)')
+
+    def test_panel_crea_edita_y_elimina(self):
+        self.client.force_login(get_user_model().objects.create_superuser('admin', 'a@x.test', 'x'))
+        datos = {'nombre': 'Ana', 'estrellas': 4, 'fecha': '2026-12-01', 'texto': 'Bien', 'visible': 'on'}
+        crear = reverse('sitio_web:panel_resena_crear')
+        self.assertContains(self.client.post(crear, {**datos, 'estrellas': 6}), 'mod-error')
+        self.assertContains(self.client.post(crear, datos, follow=True), 'Reseña guardada.')
+        ana = Resena.objects.get(nombre='Ana')
+        editar = reverse('sitio_web:panel_resena_editar', args=[ana.pk])
+        self.assertContains(self.client.get(editar), 'value="2026-12-01"')
+        self.client.post(editar, {**datos, 'visible': ''})
+        ana.refresh_from_db()
+        self.assertFalse(ana.visible)
+        eliminar = reverse('sitio_web:panel_resena_eliminar', args=[ana.pk])
+        self.client.get(eliminar)
+        self.assertTrue(Resena.objects.filter(pk=ana.pk).exists())
+        self.client.post(eliminar)
+        self.assertFalse(Resena.objects.filter(pk=ana.pk).exists())
+
+    def test_el_panel_exige_iniciar_sesion(self):
+        self.assertEqual(self.client.get(reverse('sitio_web:panel_resena_crear')).status_code, 302)

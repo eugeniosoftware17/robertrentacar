@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/modulo.css' %}" />{% endblock %}
+
+{% block content %}
+<div class="mod-card mod-form-card">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">{{ page_title }}</div>
+      <div class="mod-card-hint">Solo reseñas reales, publicadas en Google</div>
+    </div>
+  </div>
+  <form method="post" class="mod-form">
+    {% csrf_token %}
+    <div class="mod-grid">
+      {% for campo in form %}
+      <div class="mod-field{% if campo.name == 'texto' %} mod-field-full{% elif campo.name == 'visible' %} mod-field-check{% endif %}">
+        {% if campo.name == 'visible' %}{{ campo }}{{ campo.label_tag }}{% else %}{{ campo.label_tag }}{{ campo }}{% endif %}
+        {% if campo.help_text %}<span class="mod-hint">{{ campo.help_text }}</span>{% endif %}
+        {% if campo.errors %}<div class="mod-error">{{ campo.errors.0 }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mod-form-actions">
+      <a href="{% url 'sitio_web:panel_index' %}?tab=resenas" class="mod-btn mod-btn-sec">Cancelar</a>
+      <button type="submit" class="mod-btn mod-btn-prim">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -23,9 +23,9 @@ from apps.configuracion.models import ConfiguracionEmpresa
 from apps.core.permisos import es_admin_sistema
 from apps.vehiculos.models import CategoriaVehiculo, DireccionAnterior, Vehiculo
 
-from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ReservaWebForm
+from .forms import ConfiguracionSitioForm, PaginaInformativaForm, ResenaForm, ReservaWebForm
 from .i18n import CODIGOS, IDIOMA_DEFECTO, IDIOMAS, TEXTOS, idioma_actual, texto, texto_tipo
-from .models import ConfiguracionSitio, PaginaInformativa
+from .models import ENLACE_PERFIL_GOOGLE, ConfiguracionSitio, PaginaInformativa, Resena
 from .privacidad import ACTUALIZADA, SECCIONES
 from .seo import (
     CLAVE_INDEXNOW,
@@ -91,6 +91,10 @@ def _contexto_home(request, sitio=None):
     limite = _limite_destacados_home(ctx['sitio'])
     ctx['destacados'] = vehiculos_portada(limite)
     ctx['total_vehiculos'] = publicos.count()
+    if ctx['sitio'].mostrar_resenas:
+        # Primero las que tienen texto; dentro de cada grupo, las más recientes.
+        ctx['resenas'] = sorted(Resena.objects.filter(visible=True), key=lambda r: not r.texto)
+        ctx['enlace_perfil_google'] = ENLACE_PERFIL_GOOGLE
     ctx['meta_description'] = meta_descripcion_home(
         ctx['empresa'], ctx['sitio'], ctx['idioma'], ctx['precio_desde'],
     )
@@ -611,7 +615,7 @@ def panel_index(request):
     else:
         form = ConfiguracionSitioForm(instance=config, restringir_avanzado=restringir_avanzado)
         pestana_activa = request.GET.get('tab', 'inicio')
-        if pestana_activa not in (*CAMPOS_PESTANA_SITIO.keys(), 'paginas'):
+        if pestana_activa not in (*CAMPOS_PESTANA_SITIO.keys(), 'resenas', 'paginas'):
             pestana_activa = 'inicio'
 
     return render(request, 'sitio/panel/index.html', {
@@ -619,6 +623,7 @@ def panel_index(request):
         'page_subtitle': 'Contenido y políticas de la web pública',
         'form': form,
         'paginas': paginas,
+        'resenas': Resena.objects.all(),
         'url_publica': '/',
         'resumen': _resumen_sitio(config, paginas),
         'pestana_activa': pestana_activa,
@@ -637,6 +642,34 @@ def panel_vista_previa_home(request):
         'url_panel_sitio': reverse('sitio_web:panel_index'),
     })
     return render(request, 'sitio/home.html', ctx)
+
+
+def _volver_a_resenas():
+    return redirect(f'{reverse("sitio_web:panel_index")}?tab=resenas')
+
+
+def panel_resena(request, pk=None):
+    resena = get_object_or_404(Resena, pk=pk) if pk else None
+    form = ResenaForm(request.POST or None, instance=resena)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Reseña guardada.')
+        return _volver_a_resenas()
+    return render(request, 'sitio/panel/resena_form.html', {
+        'page_title': 'Editar reseña' if resena else 'Nueva reseña',
+        'form': form,
+    })
+
+
+def panel_resena_eliminar(request, pk):
+    resena = get_object_or_404(Resena, pk=pk)
+    if request.method == 'POST':
+        resena.delete()
+        messages.success(request, 'Reseña eliminada.')
+        return _volver_a_resenas()
+    return render(request, 'sitio/panel/resena_confirmar_eliminar.html', {
+        'page_title': 'Eliminar reseña', 'resena': resena,
+    })
 
 
 def panel_pagina_crear(request):

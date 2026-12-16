@@ -1,0 +1,23 @@
+{% load sitio_extras %}
+{% if resenas %}
+<section class="sitio-section">
+  <div class="sitio-container">
+    <div class="sitio-section-head">
+      <div>
+        <h2 id="resenas-titulo">{% t 'opi_titulo' %}</h2>
+        <p class="sitio-lead sitio-lead--sm">{% t 'opi_sub' %}</p>
+      </div>
+      <a href="{{ enlace_perfil_google }}" class="sitio-btn sitio-btn-sec sitio-btn--sm" target="_blank" rel="noopener">{% t 'opi_ver' %} ↗</a>
+    </div>
+    <ul class="sitio-resenas" tabindex="0" aria-labelledby="resenas-titulo">
+      {% for r in resenas %}
+      <li class="sitio-resena">
+        <span class="sitio-resena-estrellas" role="img" aria-label="{{ r.estrellas }}/5">{{ r.estrellas_texto }}</span>
+        {% if r.texto %}<p class="sitio-resena-texto">{{ r.texto }}</p>{% endif %}
+        <p class="sitio-resena-autor"><strong>{{ r.nombre }}</strong> · {{ r.fecha|date:"Y" }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}

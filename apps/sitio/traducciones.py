@@ -5,6 +5,19 @@
 """
 
 PRINCIPALES = {
+    # ——— Reseñas ———
+    'opi_titulo': (
+        'Lo que dicen nuestros clientes', 'What our customers say', 'Ce que disent nos clients', 'O que dizem nossos clientes',
+        'Das sagen unsere Kunden', 'Cosa dicono i nostri clienti', 'Отзывы наших клиентов',
+    ),
+    'opi_sub': (
+        'Reseñas publicadas en Google.', 'Reviews posted on Google.', 'Avis publiés sur Google.', 'Avaliações publicadas no Google.',
+        'Auf Google veröffentlichte Bewertungen.', 'Recensioni pubblicate su Google.', 'Отзывы, опубликованные в Google.',
+    ),
+    'opi_ver': (
+        'Ver todas en Google', 'See all on Google', 'Tout voir sur Google', 'Ver todas no Google', 'Alle auf Google ansehen',
+        'Vedi tutte su Google', 'Все отзывы в Google',
+    ),
     # ——— Buscadores ———
     'meta_home': (
         'Rent a car en {ciudad}, República Dominicana, cerca del Aeropuerto del Cibao. Renta de jeepetas, carros y vans desde USD$ {precio} al día.',

@@ -2,10 +2,13 @@ from decimal import Decimal
 from urllib.parse import quote
 import re
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
 ENLACE_RESENAS = 'https://share.google/Rgv0l703tNeGMne0P'
+# Perfil del negocio en Google, donde se leen todas las reseñas.
+ENLACE_PERFIL_GOOGLE = 'https://share.google/b1CvdaQbmTUwcjExX'
 
 
 class ConfiguracionSitio(models.Model):
@@ -282,6 +285,32 @@ class ConfiguracionSitio(models.Model):
     def creador_url(self):
         from .branding import CREADOR_SITIO_URL
         return CREADOR_SITIO_URL
+
+
+class Resena(models.Model):
+    """Reseña de Google copiada tal como la escribió la persona."""
+    nombre = models.CharField('Nombre', max_length=120)
+    estrellas = models.PositiveSmallIntegerField(
+        'Estrellas', default=5, validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    texto = models.TextField(
+        'Reseña', blank=True,
+        help_text='Cópiala igual que en Google, sin corregirla. Déjala vacía si solo puso estrellas.',
+    )
+    fecha = models.DateField('Fecha', help_text='En la web solo se muestra el año.')
+    visible = models.BooleanField('Mostrar en la web', default=True)
+
+    class Meta:
+        ordering = ['-fecha', 'pk']
+        verbose_name = 'Reseña'
+        verbose_name_plural = 'Reseñas'
+
+    def __str__(self):
+        return f'{self.nombre} ({self.estrellas}★)'
+
+    @property
+    def estrellas_texto(self):
+        return '★' * self.estrellas + '☆' * (5 - self.estrellas)
 
 
 class PaginaInformativa(models.Model):

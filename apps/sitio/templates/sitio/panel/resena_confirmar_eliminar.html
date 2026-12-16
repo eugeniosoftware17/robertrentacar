@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Eliminar reseña{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/modulo.css' %}" />{% endblock %}
+
+{% block content %}
+<div class="mod-card" style="max-width: 520px;">
+  <div class="mod-card-head">
+    <div>
+      <div class="mod-card-titulo">Eliminar reseña</div>
+      <div class="mod-card-hint">{{ resena.nombre }}</div>
+    </div>
+  </div>
+  <div style="padding: 1.5rem;">
+    <p>Se quita de esta página; en Google sigue publicada. Si solo quieres ocultarla, edítala y desmarca «Mostrar en la web».</p>
+    <form method="post" style="display:flex; gap:0.75rem; margin-top:1rem;">
+      {% csrf_token %}
+      <button type="submit" class="mod-btn mod-btn-prim" style="background:#b33;">Eliminar</button>
+      <a href="{% url 'sitio_web:panel_index' %}?tab=resenas" class="mod-btn mod-btn-sec">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
