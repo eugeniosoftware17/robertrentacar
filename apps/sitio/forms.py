@@ -325,12 +325,14 @@ class ConfiguracionSitioForm(forms.ModelForm):
 class ResenaForm(forms.ModelForm):
     class Meta:
         model = Resena
-        fields = ['nombre', 'estrellas', 'fecha', 'texto', 'visible']
+        fields = ['nombre', 'estrellas', 'fecha', 'texto', 'foto_url', 'perfil_url', 'visible']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'mod-input'}),
             'estrellas': forms.NumberInput(attrs={'class': 'mod-input', 'min': 1, 'max': 5}),
             'fecha': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'mod-input'}),
             'texto': forms.Textarea(attrs={'class': 'mod-input mod-textarea', 'rows': 5}),
+            'foto_url': forms.URLInput(attrs={'class': 'mod-input'}),
+            'perfil_url': forms.URLInput(attrs={'class': 'mod-input'}),
             'visible': forms.CheckboxInput(attrs={'class': 'mod-check'}),
         }
 

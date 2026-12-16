@@ -398,6 +398,8 @@ class ResenasTests(TestCase):
         self.assertEqual([bool(x.texto) for x in r.context['resenas']], [True] * 8 + [False] * 7)
         self.assertContains(r, 'Excelente servicio muy amable y los mejores precios')
         self.assertContains(r, 'Mi papa muy bueno')
+        self.assertContains(r, 'src="https://lh3.googleusercontent.com/a-/', count=7)
+        self.assertContains(r, 'href="https://www.google.com/maps/contrib/', count=15)
 
     def test_se_apagan_con_la_casilla_del_panel(self):
         self.mostrar(False)

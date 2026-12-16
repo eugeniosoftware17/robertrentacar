@@ -18,6 +18,22 @@ PRINCIPALES = {
         'Ver todas en Google', 'See all on Google', 'Tout voir sur Google', 'Ver todas no Google', 'Alle auf Google ansehen',
         'Vedi tutte su Google', 'Все отзывы в Google',
     ),
+    'opi_anterior': (
+        'Reseña anterior', 'Previous review', 'Avis précédent', 'Avaliação anterior', 'Vorherige Bewertung',
+        'Recensione precedente', 'Предыдущий отзыв',
+    ),
+    'opi_siguiente': (
+        'Reseña siguiente', 'Next review', 'Avis suivant', 'Próxima avaliação', 'Nächste Bewertung',
+        'Recensione successiva', 'Следующий отзыв',
+    ),
+    'opi_pausar': (
+        'Pausar las reseñas', 'Pause reviews', 'Mettre les avis en pause', 'Pausar as avaliações', 'Bewertungen anhalten',
+        'Metti in pausa le recensioni', 'Остановить прокрутку отзывов',
+    ),
+    'opi_seguir': (
+        'Seguir pasando las reseñas', 'Resume reviews', 'Reprendre le défilement des avis', 'Continuar as avaliações',
+        'Bewertungen weiterlaufen lassen', 'Riprendi le recensioni', 'Продолжить прокрутку отзывов',
+    ),
     # ——— Buscadores ———
     'meta_home': (
         'Rent a car en {ciudad}, República Dominicana, cerca del Aeropuerto del Cibao. Renta de jeepetas, carros y vans desde USD$ {precio} al día.',

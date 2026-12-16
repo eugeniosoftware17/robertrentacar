@@ -298,6 +298,14 @@ class Resena(models.Model):
         help_text='Cópiala igual que en Google, sin corregirla. Déjala vacía si solo puso estrellas.',
     )
     fecha = models.DateField('Fecha', help_text='En la web solo se muestra el año.')
+    foto_url = models.URLField(
+        'Enlace de la foto', max_length=300, blank=True,
+        help_text='Clic derecho en su foto de Google y «Copiar dirección de imagen». Vacío: sale la inicial, como en Google.',
+    )
+    perfil_url = models.URLField(
+        'Enlace de su perfil en Google', max_length=300, blank=True,
+        help_text='Clic derecho en su nombre y «Copiar dirección del enlace».',
+    )
     visible = models.BooleanField('Mostrar en la web', default=True)
 
     class Meta:

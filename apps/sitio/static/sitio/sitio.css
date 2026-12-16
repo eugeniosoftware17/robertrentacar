@@ -933,14 +933,38 @@
 
 .sitio-resenas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: max(250px, calc((100% - 3rem) / 4));
   gap: 1rem;
-  margin: 1.5rem 0 0;
-  padding: 0;
+  margin: 1rem 0 0;
+  padding: 0.5rem 0 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
   list-style: none;
 }
 
+.sitio-resenas.es-carrusel { scrollbar-width: none; }
+.sitio-resenas.es-carrusel::-webkit-scrollbar { display: none; }
+
+.sitio-resenas-controles { display: flex; justify-content: center; gap: 0.6rem; }
+.sitio-resenas-controles[hidden] { display: none; }
+.sitio-resenas-controles button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #dde5e3;
+  border-radius: 50%;
+  background: var(--sitio-surface);
+  color: var(--sitio-brand);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.sitio-resenas-controles button[data-resenas="pausa"] { font-size: 0.8rem; }
+.sitio-resenas-controles button:hover { border-color: var(--sitio-brand); }
+
 .sitio-resena {
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -953,8 +977,30 @@
 
 .sitio-resena-estrellas { color: #b07d00; letter-spacing: 0.1em; line-height: 1; }
 .sitio-resena-texto { margin: 0; overflow-wrap: anywhere; }
-.sitio-resena-autor { margin: auto 0 0; font-size: 0.85rem; color: var(--sitio-muted); }
-.sitio-resena-autor strong { color: var(--sitio-text); }
+.sitio-resena-autor { display: flex; align-items: center; gap: 0.7rem; }
+.sitio-resena-autor > div { flex: 1; min-width: 0; }
+.sitio-resena-nombre { display: block; padding: 2px 0; font-weight: 700; line-height: 1.25; color: var(--sitio-text); overflow-wrap: anywhere; }
+a.sitio-resena-nombre:hover { text-decoration: underline; }
+.sitio-resena-fecha { font-size: 0.85rem; color: var(--sitio-muted); }
+.sitio-resena-google { flex: none; align-self: flex-start; }
+/* La foto tapa la inicial; si Google deja de servirla, queda la inicial. */
+.sitio-resena-foto {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #00579b;
+  color: #fff;
+  font-size: 1.25rem;
+}
+.sitio-resena-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sitio-resena--2 .sitio-resena-foto { background: #b84300; }
+.sitio-resena--3 .sitio-resena-foto { background: #33691e; }
+.sitio-resena--4 .sitio-resena-foto { background: #5c6bc0; }
 
 .sitio-card-ref {
   font-size: 0.72rem;
@@ -2140,16 +2186,7 @@
   .sitio-santiago { grid-template-columns: 1fr; }
 
   /* En el celular se deslizan de lado, para no alargar la portada. */
-  .sitio-resenas {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: min(78%, 300px);
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding-bottom: 0.75rem;
-  }
-
-  .sitio-resena { scroll-snap-align: start; }
+  .sitio-resenas { grid-auto-columns: min(78%, 300px); }
 
   .sitio-header-inner { flex-wrap: wrap; }
   .sitio-hero-grid { grid-template-columns: 1fr; }
