@@ -394,10 +394,10 @@ class ResenasTests(TestCase):
     def test_la_portada_muestra_las_visibles_con_texto_primero(self):
         self.mostrar(True)
         r = self.client.get('/')
-        self.assertEqual((Resena.objects.count(), len(r.context['resenas'])), (15, 13))
-        self.assertEqual([bool(x.texto) for x in r.context['resenas']], [True] * 7 + [False] * 6)
+        self.assertEqual((Resena.objects.count(), len(r.context['resenas'])), (15, 15))
+        self.assertEqual([bool(x.texto) for x in r.context['resenas']], [True] * 8 + [False] * 7)
         self.assertContains(r, 'Excelente servicio muy amable y los mejores precios')
-        self.assertNotContains(r, 'Robert Espina')
+        self.assertContains(r, 'Mi papa muy bueno')
 
     def test_se_apagan_con_la_casilla_del_panel(self):
         self.mostrar(False)

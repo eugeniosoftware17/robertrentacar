@@ -4,6 +4,17 @@ import django.core.validators
 from django.db import migrations, models
 
 
+def crear_tabla(apps, schema_editor):
+    """El primer intento en el servidor se cortó con la tabla ya creada: si existe, se aprovecha."""
+    Resena = apps.get_model('sitio', 'Resena')
+    if Resena._meta.db_table not in schema_editor.connection.introspection.table_names():
+        schema_editor.create_model(Resena)
+
+
+def borrar_tabla(apps, schema_editor):
+    schema_editor.delete_model(apps.get_model('sitio', 'Resena'))
+
+
 def usar_utf8mb4(apps, schema_editor):
     """La base del servidor es latin1 y las reseñas traen emojis: esta tabla necesita utf8mb4."""
     if schema_editor.connection.vendor == 'mysql':
@@ -17,21 +28,25 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.CreateModel(
-            name='Resena',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('nombre', models.CharField(max_length=120, verbose_name='Nombre')),
-                ('estrellas', models.PositiveSmallIntegerField(default=5, validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(5)], verbose_name='Estrellas')),
-                ('texto', models.TextField(blank=True, help_text='Cópiala igual que en Google, sin corregirla. Déjala vacía si solo puso estrellas.', verbose_name='Reseña')),
-                ('fecha', models.DateField(help_text='En la web solo se muestra el año.', verbose_name='Fecha')),
-                ('visible', models.BooleanField(default=True, verbose_name='Mostrar en la web')),
-            ],
-            options={
-                'verbose_name': 'Reseña',
-                'verbose_name_plural': 'Reseñas',
-                'ordering': ['-fecha', 'pk'],
-            },
-        ),
-        migrations.RunPython(usar_utf8mb4, migrations.RunPython.noop),
+        migrations.SeparateDatabaseAndState(state_operations=[
+            migrations.CreateModel(
+                name='Resena',
+                fields=[
+                    ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                    ('nombre', models.CharField(max_length=120, verbose_name='Nombre')),
+                    ('estrellas', models.PositiveSmallIntegerField(default=5, validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(5)], verbose_name='Estrellas')),
+                    ('texto', models.TextField(blank=True, help_text='Cópiala igual que en Google, sin corregirla. Déjala vacía si solo puso estrellas.', verbose_name='Reseña')),
+                    ('fecha', models.DateField(help_text='En la web solo se muestra el año.', verbose_name='Fecha')),
+                    ('visible', models.BooleanField(default=True, verbose_name='Mostrar en la web')),
+                ],
+                options={
+                    'verbose_name': 'Reseña',
+                    'verbose_name_plural': 'Reseñas',
+                    'ordering': ['-fecha', 'pk'],
+                },
+            ),
+        ]),
+        # atomic=False: MySQL no permite cambiar tablas dentro de una transacción.
+        migrations.RunPython(crear_tabla, borrar_tabla, atomic=False),
+        migrations.RunPython(usar_utf8mb4, migrations.RunPython.noop, atomic=False),
     ]
